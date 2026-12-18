@@ -1,0 +1,21 @@
+{
+  "files": {
+    "includes": [
+      "**",
+      "!!**/.next",
+      "!!**/out",
+      "!!**/node_modules",
+      "!!**/public",
+      "!!**/next-env.d.ts"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 105
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  }
+}

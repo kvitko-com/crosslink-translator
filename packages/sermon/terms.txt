@@ -1,0 +1,256 @@
+grace|благодать|God's grace. Use ordinary Russian for courtesy or elegance.
+born again|родиться свыше|Use рождение свыше for the new birth.
+repentance|покаяние|Distinguish spiritual repentance from regret.
+justification|оправдание|Before God
+sanctification|освящение|Spiritual growth
+the Lord's Supper|Вечеря Господня|Also хлебопреломление
+communion|хлебопреломление|Use общение for communion with God or other believers.
+Holy Spirit|Святой Дух|Inflect as needed, including Святого Духа.|Holy Ghost
+local church|поместная церковь|A congregation
+church service|богослужение|A worship gathering, distinct from служение ближнему.
+pastor|пастор|For a shepherd metaphor use пастырь.
+elder|пресвитер|Church office, not an older person.
+deacon|диакон
+church|церковь
+gospel|Евангелие|Also благая весть
+Crosslink|Кросслинк|Proper name of the church|Crosslink Church
+fellowship|общение
+worship|поклонение
+worship service|богослужение
+prayer meeting|молитвенное собрание
+Bible study|изучение Библии
+discipleship|ученичество
+Great Commission|Великое поручение
+second coming|Второе пришествие
+body of Christ|Тело Христово
+believer's baptism|крещение по вере
+water baptism|водное крещение
+baptism|крещение
+baptism by immersion|крещение через погружение
+the new birth|рождение свыше
+evangelism|благовестие
+missionary|миссионер
+missions|миссионерское служение
+congregation|община
+church membership|членство в церкви
+member|член церкви|For church membership
+offering|пожертвование|For the collection. In the temple context use приношение.
+tithe|десятина
+witness|свидетель
+testimony|свидетельство
+minister|служитель|In church
+ministry|служение
+preaching|проповедь
+sermon|проповедь
+preacher|проповедник
+Sunday school|воскресная школа
+youth ministry|молодёжное служение
+brothers and sisters|братья и сёстры
+brethren|братья
+believers|верующие
+disciples|ученики
+apostle|апостол
+prophet|пророк
+priest|священник
+high priest|первосвященник
+scribe|книжник|Biblical context
+Pharisees|фарисеи
+Sadducees|саддукеи
+Gentiles|язычники|Biblical context
+Israelites|израильтяне
+righteousness|праведность
+redemption|искупление
+atonement|искупление
+propitiation|умилостивление
+reconciliation|примирение
+salvation|спасение
+forgiveness|прощение
+mercy|милость
+compassion|сострадание
+faith|вера
+faithfulness|верность
+hope|надежда
+love|любовь
+joy|радость
+peace|мир
+patience|терпение
+longsuffering|долготерпение
+gentleness|кротость
+self-control|воздержание
+kindness|доброта
+goodness|благость
+humility|смирение
+meekness|кротость
+obedience|послушание
+sin|грех
+sinner|грешник
+temptation|искушение
+transgression|преступление|Biblical context
+unbelief|неверие
+holiness|святость
+holy|святой
+wisdom|мудрость
+truth|истина
+resurrection|воскресение
+eternal life|вечная жизнь
+kingdom of God|Царство Божие
+kingdom of heaven|Царство Небесное
+the Trinity|Троица
+God the Father|Бог Отец
+Son of God|Сын Божий
+Son of Man|Сын Человеческий
+Jesus Christ|Иисус Христос
+Lord Jesus Christ|Господь Иисус Христос
+God|Бог
+Lord|Господь|When referring to God
+Savior|Спаситель||Saviour
+Redeemer|Искупитель
+Messiah|Мессия
+Creator|Творец
+Almighty|Всемогущий
+Lamb of God|Агнец Божий
+Good Shepherd|Добрый Пастырь
+bread of life|хлеб жизни
+Word of God|Слово Божие
+Scripture|Писание||Scriptures
+Holy Scripture|Священное Писание||Holy Scriptures
+Bible|Библия
+Old Testament|Ветхий Завет
+New Testament|Новый Завет
+verse|стих|For a Bible passage
+chapter|глава
+parable|притча
+parable of the prodigal son|притча о блудном сыне
+covenant|завет
+new covenant|новый завет
+law of Moses|закон Моисея
+Ten Commandments|Десять заповедей
+commandment|заповедь
+prayer|молитва
+intercession|ходатайство
+fasting|пост
+thanksgiving|благодарение
+praise|хвала
+blessing|благословение
+cross|крест
+crucifixion|распятие
+blood of Christ|Кровь Христа
+death|смерть
+eternity|вечность
+salvation by grace|спасение по благодати
+faith alone|только верой
+works|дела|In discussions of faith and works
+good works|добрые дела
+fruit of the Spirit|плод Духа
+spiritual gifts|духовные дары
+armor of God|всеоружие Божие
+last days|последние дни
+day of the Lord|день Господень
+heaven|небеса
+hell|ад
+judgment|суд
+wrath of God|гнев Божий
+fear of the Lord|страх Господень
+image of God|образ Божий
+will of God|воля Божия
+glory of God|слава Божия
+creation|творение
+fall of man|грехопадение
+Satan|сатана
+devil|дьявол
+angels|ангелы
+Easter|Пасха
+Christmas|Рождество Христово
+Pentecost|Пятидесятница
+Passover|Пасха
+tabernacle|скиния|Biblical context
+temple|храм
+ark of the covenant|ковчег завета
+altar|жертвенник|Sacrificial context
+sacrifice|жертва
+incarnation|воплощение
+ascension|вознесение
+transfiguration|преображение
+beatitudes|заповеди блаженства
+Sermon on the Mount|Нагорная проповедь
+Lord's Prayer|молитва «Отче наш»
+amen|аминь
+hallelujah|аллилуйя
+Adam|Адам
+Eve|Ева
+Cain|Каин
+Abel|Авель
+Noah|Ной
+Abraham|Авраам
+Sarah|Сарра
+Isaac|Исаак
+Rebekah|Ревекка
+Jacob|Иаков
+Rachel|Рахиль
+Esau|Исав
+Joseph|Иосиф
+Moses|Моисей
+Aaron|Аарон
+Miriam|Мариам
+Caleb|Халев
+Gideon|Гедеон
+Samson|Самсон
+Hannah|Анна
+Saul|Саул|In the New Testament use Савл for Paul before conversion.
+David|Давид
+Solomon|Соломон
+Elijah|Илия
+Elisha|Елисей
+Hezekiah|Езекия
+Josiah|Иосия
+Nebuchadnezzar|Навуходоносор
+Shadrach|Седрах
+Meshach|Мисах
+Abednego|Авденаго
+Mary|Мария
+Elizabeth|Елисавета
+Zechariah the priest|священник Захария
+John the Baptist|Иоанн Креститель
+Andrew|Андрей
+Peter|Пётр
+Simon|Симон
+Thomas|Фома
+Matthew the tax collector|Матфей мытарь
+Philip|Филипп
+Judas Iscariot|Иуда Искариот
+Martha|Марфа
+Lazarus|Лазарь
+Nicodemus|Никодим
+Zacchaeus|Закхей
+Pontius Pilate|Понтий Пилат
+Herod|Ирод
+Paul|Павел
+Barnabas|Варнава
+Silas|Сила
+Timothy|Тимофей
+Stephen|Стефан
+Priscilla|Прискилла
+Aquila|Акила
+Lydia|Лидия
+Phoebe|Фива
+Jerusalem|Иерусалим
+Bethlehem|Вифлеем
+Nazareth|Назарет
+Galilee|Галилея
+Sea of Galilee|Галилейское море
+Jordan River|река Иордан
+Capernaum|Капернаум
+Gethsemane|Гефсимания
+Golgotha|Голгофа
+Mount Sinai|гора Синай
+Mount of Olives|Елеонская гора
+Egypt|Египет
+Canaan|Ханаан
+Israel|Израиль
+Babylon|Вавилон
+Damascus|Дамаск
+Antioch|Антиохия
+Corinth|Коринф
+Ephesus|Ефес
+Philippi|Филиппы
+Rome|Рим

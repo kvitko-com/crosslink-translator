@@ -1,0 +1,98 @@
+name: crosslink-translator
+x-app: &app
+  image: crosslink-translator:local
+  pull_policy: never
+  restart: unless-stopped
+  init: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+services:
+  setup:
+    image: node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+    command: ["node","/init.mjs"]
+    network_mode: none
+    volumes:
+      - ./scripts/init.mjs:/init.mjs:ro
+      - settings:/settings
+      - pgpass:/pgpass
+      - media:/media
+      - control:/worker
+  db:
+    image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: crosslink
+      POSTGRES_DB: crosslink
+      POSTGRES_PASSWORD_FILE: /pgpass/password
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    volumes:
+      - data:/var/lib/postgresql/data
+      - pgpass:/pgpass:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U crosslink -d crosslink -h 127.0.0.1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  livekit:
+    logging: {driver: none}
+    image: livekit/livekit-server:v1.14.0@sha256:b0d5e14b41154c43a4b0128f58f82be2aa2ed1eaddbc4bb9aec2913b4fc23df2
+    restart: unless-stopped
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    command: ["--bind","0.0.0.0","--key-file","/media/keys.yaml","--udp-port","7882","--rtc.enable_loopback_candidate","--logging.level","warn"]
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
+    volumes: [media:/media:ro]
+    healthcheck:
+      test: ["CMD","wget","-q","--spider","http://127.0.0.1:7880/"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    <<: *app
+    build: .
+    depends_on:
+      db: {condition: service_healthy}
+      livekit: {condition: service_healthy}
+    volumes: [settings:/settings:ro, ./.local/listener-info:/listener-info:ro, ./.local/network-requests:/network-requests, ./.local/bibles:/bibles:ro]
+    environment:
+      APP_ENV: local
+      TRANSLATION_PROVIDER: openai
+      ALLOW_LIVE_PROVIDER: LOCAL_TRIAL
+      PUBLIC_BASE_URL: http://localhost:3000
+      LIVEKIT_PUBLIC_URL: ws://127.0.0.1:7880
+      LIVEKIT_INTERNAL_URL: ws://livekit:7880
+    ports: ["127.0.0.1:3000:3000"]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  worker:
+    <<: *app
+    command: ["node","--import","tsx","apps/translation-worker/main.ts"]
+    depends_on:
+      api: {condition: service_healthy}
+    volumes: [control:/worker:ro, vault:/vault, ./.local/bibles:/bibles:ro]
+    environment:
+      APP_ENV: local
+      TRANSLATION_PROVIDER: openai
+      ALLOW_LIVE_PROVIDER: LOCAL_TRIAL
+      LIVEKIT_INTERNAL_URL: ws://livekit:7880
+    healthcheck:
+      test: ["CMD","node","-e","process.exit(Date.now()-require('fs').statSync('/tmp/lease').mtimeMs>7000?1:0)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+volumes:
+  data:
+  settings:
+  media:
+  pgpass:
+  control:
+  vault:

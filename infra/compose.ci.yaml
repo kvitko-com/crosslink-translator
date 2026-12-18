@@ -1,0 +1,8 @@
+# Isolated automation only. Never used by either Mac launcher.
+services:
+  api:
+    environment:
+      TRANSLATION_PROVIDER: mock
+  worker:
+    environment:
+      TRANSLATION_PROVIDER: mock

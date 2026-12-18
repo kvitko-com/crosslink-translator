@@ -1,0 +1,256 @@
+grace|благодать|God’s grace, not elegance or courtesy
+born again|народитися згори
+repentance|покаяння
+justification|виправдання
+sanctification|освячення
+the Lord's Supper|Вечеря Господня
+communion|хліболамання|Use only for the Lord’s Supper. Distinguish fellowship with God.
+Holy Spirit|Святий Дух||Holy Ghost
+local church|помісна церква
+church service|богослужіння
+pastor|пастор|Church leader. Distinguish a shepherd metaphor.
+elder|пресвітер|Church office, not an older person
+deacon|диякон
+church|церква
+gospel|Євангеліє
+Crosslink|Crosslink||Crosslink Church
+fellowship|спільність
+worship|поклоніння
+worship service|богослужіння
+prayer meeting|молитовне зібрання
+Bible study|вивчення Біблії
+discipleship|учнівство
+Great Commission|Велике доручення
+second coming|другий прихід
+body of Christ|тіло Христове
+believer's baptism|хрещення за вірою
+water baptism|водне хрещення
+baptism|хрещення
+baptism by immersion|хрещення через занурення
+the new birth|народження згори
+evangelism|євангелізація
+missionary|місіонер
+missions|місіонерство
+congregation|громада
+church membership|членство в церкві
+member|член церкви
+offering|пожертва|Voluntary giving in worship
+tithe|десятина
+witness|свідок
+testimony|свідчення
+minister|служитель
+ministry|служіння
+preaching|проповідування
+sermon|проповідь
+preacher|проповідник
+Sunday school|недільна школа
+youth ministry|молодіжне служіння
+brothers and sisters|брати і сестри
+brethren|брати
+believers|віруючі
+disciples|учні
+apostle|апостол
+prophet|пророк
+priest|священник
+high priest|первосвященник
+scribe|книжник
+Pharisees|фарисеї
+Sadducees|садукеї
+Gentiles|язичники
+Israelites|ізраїльтяни
+righteousness|праведність
+redemption|викуплення
+atonement|спокута
+propitiation|умилостивлення
+reconciliation|примирення
+salvation|спасіння
+forgiveness|прощення
+mercy|милість
+compassion|співчуття
+faith|віра
+faithfulness|вірність
+hope|надія
+love|любов
+joy|радість
+peace|мир
+patience|терпіння
+longsuffering|довготерпіння
+gentleness|лагідність
+self-control|стриманість
+kindness|доброта
+goodness|добрість
+humility|смирення
+meekness|лагідність
+obedience|послух
+sin|гріх
+sinner|грішник
+temptation|спокуса
+transgression|переступ
+unbelief|невірство
+holiness|святість
+holy|святий
+wisdom|мудрість
+truth|істина
+resurrection|воскресіння
+eternal life|вічне життя
+kingdom of God|Царство Боже
+kingdom of heaven|Царство Небесне
+the Trinity|Трійця
+God the Father|Бог Отець
+Son of God|Син Божий
+Son of Man|Син Людський
+Jesus Christ|Ісус Христос
+Lord Jesus Christ|Господь Ісус Христос
+God|Бог
+Lord|Господь
+Savior|Спаситель||Saviour
+Redeemer|Викупитель
+Messiah|Месія
+Creator|Творець
+Almighty|Всемогутній
+Lamb of God|Агнець Божий
+Good Shepherd|Добрий Пастир
+bread of life|хліб життя
+Word of God|Слово Боже
+Scripture|Писання||Scriptures
+Holy Scripture|Святе Письмо||Holy Scriptures
+Bible|Біблія
+Old Testament|Старий Заповіт
+New Testament|Новий Заповіт
+verse|вірш
+chapter|розділ
+parable|притча
+parable of the prodigal son|притча про блудного сина
+covenant|завіт
+new covenant|новий завіт
+law of Moses|закон Мойсея|Biblical law
+Ten Commandments|Десять заповідей
+commandment|заповідь
+prayer|молитва
+intercession|заступництво
+fasting|піст
+thanksgiving|подяка
+praise|хвала
+blessing|благословення
+cross|хрест
+crucifixion|розп'яття
+blood of Christ|кров Христа
+death|смерть
+eternity|вічність
+salvation by grace|спасіння благодаттю
+faith alone|лише вірою
+works|діла
+good works|добрі діла
+fruit of the Spirit|плід Духа
+spiritual gifts|духовні дари
+armor of God|повна Божа зброя
+last days|останні дні
+day of the Lord|день Господній
+heaven|небо
+hell|пекло
+judgment|суд
+wrath of God|гнів Божий
+fear of the Lord|страх Господній
+image of God|образ Божий
+will of God|воля Божа
+glory of God|слава Божа
+creation|творіння
+fall of man|гріхопадіння людини
+Satan|сатана
+devil|диявол
+angels|ангели
+Easter|Великдень
+Christmas|Різдво
+Pentecost|П'ятидесятниця
+Passover|Пасха
+tabernacle|скинія
+temple|храм
+ark of the covenant|ковчег заповіту
+altar|жертовник
+sacrifice|жертва
+incarnation|втілення
+ascension|вознесіння
+transfiguration|преображення
+beatitudes|заповіді блаженства
+Sermon on the Mount|Нагірна проповідь
+Lord's Prayer|молитва «Отче наш»
+amen|амінь
+hallelujah|алілуя
+Adam|Адам
+Eve|Єва
+Cain|Каїн
+Abel|Авель
+Noah|Ной
+Abraham|Авраам
+Sarah|Сарра
+Isaac|Ісак
+Rebekah|Ревека
+Jacob|Яків
+Rachel|Рахіль
+Esau|Ісав
+Joseph|Йосип
+Moses|Мойсей
+Aaron|Аарон
+Miriam|Маріям
+Caleb|Калев
+Gideon|Гедеон
+Samson|Самсон
+Hannah|Анна
+Saul|Саул
+David|Давид
+Solomon|Соломон
+Elijah|Ілля
+Elisha|Єлисей
+Hezekiah|Єзекія
+Josiah|Йосія
+Nebuchadnezzar|Навуходоносор
+Shadrach|Шадрах
+Meshach|Мешах
+Abednego|Авед-Неґо
+Mary|Марія
+Elizabeth|Єлисавета
+Zechariah the priest|священник Захарій
+John the Baptist|Іван Хреститель
+Andrew|Андрій
+Peter|Петро
+Simon|Симон
+Thomas|Хома
+Matthew the tax collector|митник Матвій
+Philip|Пилип
+Judas Iscariot|Юда Іскаріот
+Martha|Марта
+Lazarus|Лазар
+Nicodemus|Никодим
+Zacchaeus|Закхей
+Pontius Pilate|Понтій Пилат
+Herod|Ірод
+Paul|Павло
+Barnabas|Варнава
+Silas|Сила
+Timothy|Тимофій
+Stephen|Степан
+Priscilla|Прискилла
+Aquila|Акила
+Lydia|Лідія
+Phoebe|Фіва
+Jerusalem|Єрусалим
+Bethlehem|Віфлеєм
+Nazareth|Назарет
+Galilee|Галілея
+Sea of Galilee|Галілейське море
+Jordan River|річка Йордан
+Capernaum|Капернаум
+Gethsemane|Гефсиманія
+Golgotha|Голгофа
+Mount Sinai|гора Синай
+Mount of Olives|Оливна гора
+Egypt|Єгипет
+Canaan|Ханаан
+Israel|Ізраїль
+Babylon|Вавилон
+Damascus|Дамаск
+Antioch|Антіохія
+Corinth|Коринт
+Ephesus|Ефес
+Philippi|Филипи
+Rome|Рим

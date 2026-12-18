@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-19 -49 460 460">
+  <title>Crosslink Translator</title>
+  <defs>
+    <linearGradient id="teal" x1="18%" y1="0%" x2="87%" y2="100%">
+      <stop stop-color="#129b8c"/>
+      <stop offset=".42" stop-color="#077771"/>
+      <stop offset=".76" stop-color="#035256"/>
+      <stop offset="1" stop-color="#022c34"/>
+    </linearGradient>
+    <radialGradient id="jade" cx=".09" cy=".06" r=".47">
+      <stop stop-color="#91ffcd" stop-opacity=".86"/>
+      <stop offset=".55" stop-color="#63ecc1" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#43cbb0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x2="35%" y2="100%">
+      <stop stop-color="#c4ffe6" stop-opacity=".55"/>
+      <stop offset=".38" stop-color="#b6ffe6" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#001b20" stop-opacity=".35"/>
+    </linearGradient>
+    <filter id="lift" x="-15%" y="-15%" width="130%" height="135%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="1" dy="5" stdDeviation="4" flood-color="#001e21" flood-opacity=".48"/>
+    </filter>
+  </defs>
+  <rect x="-19" y="-49" width="460" height="460" rx="130" fill="url(#teal)"/>
+  <rect x="-19" y="-49" width="460" height="460" rx="130" fill="url(#jade)"/>
+  <rect x="-17" y="-47" width="456" height="456" rx="128" fill="none" stroke="url(#rim)" stroke-width="3"/>
+  <g filter="url(#lift)">
+    <path fill="#50dfba" d="M47 335 124 182H232L254 226H152L119 291H286L308 335Z"/>
+    <path fill="#e2ff9d" d="M211 5 272 128H318L338 168H292L375 335H325L242 168H131L151 128H222L186 55Z"/>
+  </g>
+</svg>

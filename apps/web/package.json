@@ -1,0 +1,5 @@
+{
+  "name": "@crosslink/web",
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,5 @@
+{
+  "name": "@crosslink/translation-worker",
+  "private": true,
+  "type": "module"
+}

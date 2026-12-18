@@ -1,0 +1,256 @@
+grace|gracia|God’s grace, not elegance or courtesy
+born again|nacer de nuevo
+repentance|arrepentimiento
+justification|justificación
+sanctification|santificación
+the Lord's Supper|la Cena del Señor
+communion|Santa Cena|Use only for the Lord’s Supper. Distinguish fellowship with God.
+Holy Spirit|Espíritu Santo||Holy Ghost
+local church|iglesia local
+church service|culto
+pastor|pastor|Church leader. Distinguish a shepherd metaphor.
+elder|anciano|Church office, not an older person
+deacon|diácono
+church|iglesia
+gospel|evangelio
+Crosslink|Crosslink||Crosslink Church
+fellowship|comunión
+worship|adoración
+worship service|culto de adoración
+prayer meeting|reunión de oración
+Bible study|estudio bíblico
+discipleship|discipulado
+Great Commission|Gran Comisión
+second coming|segunda venida
+body of Christ|cuerpo de Cristo
+believer's baptism|bautismo de creyentes
+water baptism|bautismo en agua
+baptism|bautismo
+baptism by immersion|bautismo por inmersión
+the new birth|nuevo nacimiento
+evangelism|evangelización
+missionary|misionero
+missions|misiones
+congregation|congregación
+church membership|membresía de la iglesia
+member|miembro
+offering|ofrenda|Voluntary giving in worship
+tithe|diezmo
+witness|testigo
+testimony|testimonio
+minister|ministro
+ministry|ministerio
+preaching|predicación
+sermon|sermón
+preacher|predicador
+Sunday school|escuela dominical
+youth ministry|ministerio de jóvenes
+brothers and sisters|hermanos y hermanas
+brethren|hermanos
+believers|creyentes
+disciples|discípulos
+apostle|apóstol
+prophet|profeta
+priest|sacerdote
+high priest|sumo sacerdote
+scribe|escriba
+Pharisees|fariseos
+Sadducees|saduceos
+Gentiles|gentiles
+Israelites|israelitas
+righteousness|justicia
+redemption|redención
+atonement|expiación
+propitiation|propiciación
+reconciliation|reconciliación
+salvation|salvación
+forgiveness|perdón
+mercy|misericordia
+compassion|compasión
+faith|fe
+faithfulness|fidelidad
+hope|esperanza
+love|amor
+joy|gozo
+peace|paz
+patience|paciencia
+longsuffering|longanimidad
+gentleness|mansedumbre
+self-control|dominio propio
+kindness|benignidad
+goodness|bondad
+humility|humildad
+meekness|mansedumbre
+obedience|obediencia
+sin|pecado
+sinner|pecador
+temptation|tentación
+transgression|transgresión
+unbelief|incredulidad
+holiness|santidad
+holy|santo
+wisdom|sabiduría
+truth|verdad
+resurrection|resurrección
+eternal life|vida eterna
+kingdom of God|reino de Dios
+kingdom of heaven|reino de los cielos
+the Trinity|Trinidad
+God the Father|Dios Padre
+Son of God|Hijo de Dios
+Son of Man|Hijo del Hombre
+Jesus Christ|Jesucristo
+Lord Jesus Christ|Señor Jesucristo
+God|Dios
+Lord|Señor
+Savior|Salvador||Saviour
+Redeemer|Redentor
+Messiah|Mesías
+Creator|Creador
+Almighty|Todopoderoso
+Lamb of God|Cordero de Dios
+Good Shepherd|Buen Pastor
+bread of life|pan de vida
+Word of God|Palabra de Dios
+Scripture|Escritura||Scriptures
+Holy Scripture|Sagrada Escritura||Holy Scriptures
+Bible|Biblia
+Old Testament|Antiguo Testamento
+New Testament|Nuevo Testamento
+verse|versículo
+chapter|capítulo
+parable|parábola
+parable of the prodigal son|parábola del hijo pródigo
+covenant|pacto
+new covenant|nuevo pacto
+law of Moses|ley de Moisés|Biblical law
+Ten Commandments|Diez Mandamientos
+commandment|mandamiento
+prayer|oración
+intercession|intercesión
+fasting|ayuno
+thanksgiving|acción de gracias
+praise|alabanza
+blessing|bendición
+cross|cruz
+crucifixion|crucifixión
+blood of Christ|sangre de Cristo
+death|muerte
+eternity|eternidad
+salvation by grace|salvación por gracia
+faith alone|solo por la fe
+works|obras
+good works|buenas obras
+fruit of the Spirit|fruto del Espíritu
+spiritual gifts|dones espirituales
+armor of God|armadura de Dios
+last days|últimos días
+day of the Lord|día del Señor
+heaven|cielo
+hell|infierno
+judgment|juicio
+wrath of God|ira de Dios
+fear of the Lord|temor del Señor
+image of God|imagen de Dios
+will of God|voluntad de Dios
+glory of God|gloria de Dios
+creation|creación
+fall of man|caída del hombre
+Satan|Satanás
+devil|diablo
+angels|ángeles
+Easter|Domingo de Resurrección
+Christmas|Navidad
+Pentecost|Pentecostés
+Passover|Pascua
+tabernacle|tabernáculo
+temple|templo
+ark of the covenant|arca del pacto
+altar|altar
+sacrifice|sacrificio
+incarnation|encarnación
+ascension|ascensión
+transfiguration|transfiguración
+beatitudes|bienaventuranzas
+Sermon on the Mount|Sermón del Monte
+Lord's Prayer|Padre nuestro
+amen|amén
+hallelujah|aleluya
+Adam|Adán
+Eve|Eva
+Cain|Caín
+Abel|Abel
+Noah|Noé
+Abraham|Abraham
+Sarah|Sara
+Isaac|Isaac
+Rebekah|Rebeca
+Jacob|Jacob
+Rachel|Raquel
+Esau|Esaú
+Joseph|José
+Moses|Moisés
+Aaron|Aarón
+Miriam|María
+Caleb|Caleb
+Gideon|Gedeón
+Samson|Sansón
+Hannah|Ana
+Saul|Saúl
+David|David
+Solomon|Salomón
+Elijah|Elías
+Elisha|Eliseo
+Hezekiah|Ezequías
+Josiah|Josías
+Nebuchadnezzar|Nabucodonosor
+Shadrach|Sadrac
+Meshach|Mesac
+Abednego|Abed-nego
+Mary|María
+Elizabeth|Elisabet
+Zechariah the priest|el sacerdote Zacarías
+John the Baptist|Juan el Bautista
+Andrew|Andrés
+Peter|Pedro
+Simon|Simón
+Thomas|Tomás
+Matthew the tax collector|Mateo el publicano
+Philip|Felipe
+Judas Iscariot|Judas Iscariote
+Martha|Marta
+Lazarus|Lázaro
+Nicodemus|Nicodemo
+Zacchaeus|Zaqueo
+Pontius Pilate|Poncio Pilato
+Herod|Herodes
+Paul|Pablo
+Barnabas|Bernabé
+Silas|Silas
+Timothy|Timoteo
+Stephen|Esteban
+Priscilla|Priscila
+Aquila|Aquila
+Lydia|Lidia
+Phoebe|Febe
+Jerusalem|Jerusalén
+Bethlehem|Belén
+Nazareth|Nazaret
+Galilee|Galilea
+Sea of Galilee|mar de Galilea
+Jordan River|río Jordán
+Capernaum|Capernaum
+Gethsemane|Getsemaní
+Golgotha|Gólgota
+Mount Sinai|monte Sinaí
+Mount of Olives|monte de los Olivos
+Egypt|Egipto
+Canaan|Canaán
+Israel|Israel
+Babylon|Babilonia
+Damascus|Damasco
+Antioch|Antioquía
+Corinth|Corinto
+Ephesus|Éfeso
+Philippi|Filipos
+Rome|Roma

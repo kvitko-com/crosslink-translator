@@ -1,0 +1,488 @@
+.settings fieldset {
+  min-width: 0;
+}
+.limitControl {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.lanBox {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  background: var(--dim);
+  color: var(--ink);
+}
+.lanBox strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+  font-size: 15px;
+}
+.lanBox summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 650;
+  font-size: 13px;
+}
+.lanBox code {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.lanBox .between {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.lanBox p + .between {
+  margin-top: 14px;
+}
+.lanBox label + .lightButton {
+  width: 100%;
+}
+.panel .lanBox .lightButton {
+  margin: 4px 0;
+}
+
+.wifiState {
+  background: var(--bg);
+  color: var(--accent);
+  padding: 5px 12px;
+  border-radius: 30px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.linkCards.accessControls {
+  margin-top: 18px;
+  align-items: stretch;
+}
+.accessControls .lanBox > .between:first-child {
+  min-height: 48px;
+}
+.accessControls .lanBox {
+  min-width: 0;
+}
+.accessControls .englishSharing {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 14px;
+}
+.englishSharing .langRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lanBox label {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.lanBox select {
+  margin-top: 4px;
+  width: 100%;
+}
+.lanBox small {
+  display: block;
+  margin-top: 6px;
+  line-height: 1.45;
+}
+.lanBox p {
+  overflow-wrap: anywhere;
+}
+
+/* Administration */
+.adminLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 30px;
+}
+.adminLayout h2 {
+  margin-bottom: 16px;
+}
+.servicePrep {
+  border-radius: 20px;
+  background: #103e3d;
+  color: white;
+  padding: clamp(16px, 2.6vw, 28px);
+}
+.servicePrep > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.servicePrep a {
+  background: #e1fbf0;
+  color: #103e3d;
+  border-radius: 13px;
+  min-height: 92px;
+  padding: 18px 20px;
+  gap: 15px;
+}
+.servicePrep a:hover {
+  background: #b9f5df;
+}
+.servicePrep a:focus-visible {
+  outline-color: var(--mint);
+}
+.servicePrep strong {
+  display: block;
+  font: 800 17px / 1.3 var(--font);
+  letter-spacing: -0.025em;
+}
+.servicePrep small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: #345952;
+}
+.adminToggle svg,
+.linkCard h3 svg {
+  color: var(--accent);
+}
+.servicePrep svg:first-child {
+  width: 26px;
+  height: 26px;
+}
+.servicePrep svg:last-child,
+.adminToggle svg:last-child {
+  margin-left: auto;
+}
+.adminSections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.adminSection {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.adminToggle {
+  width: 100%;
+  min-height: 64px;
+  padding: 14px 22px;
+  border-radius: 13px;
+  font-size: 16px;
+  font-weight: 650;
+  gap: 14px;
+  text-align: left;
+  justify-content: flex-start;
+  scroll-margin-top: 12px;
+}
+.adminToggle:hover,
+.adminToggle[aria-expanded="true"] {
+  background: var(--dim);
+  color: var(--accent);
+}
+.adminToggle[aria-expanded="true"] {
+  border-radius: 13px 13px 0 0;
+}
+.adminToggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.adminLayout .panel {
+  border: none;
+  box-shadow: none;
+  padding: clamp(16px, 2.5vw, 26px);
+  margin: 0;
+  gap: 18px;
+  border-radius: 0 0 13px 13px;
+  overflow-wrap: anywhere;
+}
+.adminLayout .keyBadge {
+  align-self: flex-start;
+}
+.adminLayout .passwords .accountChoice {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 8px;
+  align-content: end;
+}
+.accountChoice legend {
+  margin-bottom: 8px;
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+.accountChoice button {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 46px;
+}
+.accountChoice button[aria-pressed="true"] {
+  background: #087569;
+  color: white;
+  border-color: #087569;
+}
+.adminLayout :is(.primary, .lightButton, .danger) {
+  min-height: 46px;
+  padding: 10px 18px;
+  font-size: 14px;
+  gap: 8px;
+  text-align: center;
+}
+.adminLayout .danger {
+  background: #b52f3b;
+}
+.adminLayout .danger:hover {
+  background: #96232e;
+}
+.adminLayout .staffForm {
+  max-width: none;
+}
+.adminLayout fieldset {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+}
+.passwords fieldset {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.adminLayout .staffForm label {
+  min-width: 0;
+  font-weight: 600;
+  align-content: end;
+}
+.adminLayout .primary {
+  justify-self: start;
+}
+.adminLayout .settings label,
+.adminLayout .settings p {
+  margin: 0;
+}
+.adminLayout .limitControl {
+  display: grid;
+  gap: 12px;
+}
+.limitControl h3 {
+  font-weight: 650;
+  font-size: 16px;
+}
+.limitControl input {
+  display: block;
+  max-width: 10em;
+}
+.adminLayout :is(.settings p, .passwords p, .lanBox p, .qr p) {
+  color: var(--sub);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.adminLayout [role="status"]:not(.lanBox p) {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.adminLayout .lanBox p {
+  margin: 10px 0 0;
+}
+.adminLayout .lanBox summary {
+  margin-top: 12px;
+  font-size: 14px;
+}
+.linkCards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.linkCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(14px, 2vw, 24px);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.linkCard h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 700;
+  flex-wrap: wrap;
+}
+.linkCard h3 span {
+  margin-left: auto;
+  font-weight: 600;
+  font-size: 12px;
+  background: var(--dim);
+  color: var(--accent);
+  padding: 5px 10px;
+  border-radius: 20px;
+}
+.qrHelp,
+.adminLayout .linkCard > p {
+  color: var(--sub);
+  line-height: 1.55;
+}
+.linkCard > p:first-of-type {
+  min-height: 3.1em;
+}
+.linkCard .noLink {
+  padding: 30px 12px;
+  background: var(--dim);
+  border-radius: 12px;
+  text-align: center;
+}
+.linkCard .qr {
+  padding: 0;
+  gap: 14px;
+}
+.linkCard .qr canvas {
+  width: min(100%, 210px);
+  background: white;
+}
+.linkCard .address {
+  display: block;
+  font-size: 15px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.linkCard .actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.linkCard .actions button {
+  padding: 8px;
+  min-width: 0;
+}
+.linkCard form,
+.adminLayout .linkCard label {
+  display: grid;
+  gap: 10px;
+  font-weight: 600;
+  min-width: 0;
+}
+.linkCard form {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.linkCard .actions .primary {
+  justify-self: stretch;
+}
+.linkCard .restoreHint {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.linkCard [role="alert"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (max-width: 840px) {
+  .linkCards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .linkCard > p:first-of-type {
+    min-height: 0;
+  }
+}
+@media (max-width: 420px) {
+  .linkCard .actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .servicePrep > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .servicePrep a {
+    padding: 14px;
+    gap: 10px;
+    min-height: 76px;
+  }
+  .servicePrep strong {
+    font-size: 16px;
+  }
+  .servicePrep svg:first-child {
+    width: 20px;
+    height: 20px;
+  }
+  .adminToggle {
+    padding: 14px 16px;
+    min-height: 58px;
+  }
+  .adminLayout input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 420px) {
+  .servicePrep small {
+    display: none;
+  }
+  .servicePrep a {
+    padding: 12px;
+    min-height: 60px;
+  }
+  .servicePrep strong {
+    font-size: 15px;
+  }
+}
+@media (max-width: 600px) {
+  .passwords fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adminLayout .keyEntry {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adminLayout :is(.primary, .lightButton, .danger) {
+    width: 100%;
+  }
+}
+
+.adminLayout .modelPanel fieldset {
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 12px;
+  min-width: 0;
+}
+.adminLayout .modelPanel legend {
+  font-weight: 650;
+  padding: 0 6px;
+}
+.adminLayout .modelPanel p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.adminLayout .modelPanel fieldset p {
+  margin: 10px 0;
+}
+.adminLayout .modelPanel label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.adminLayout .modelPanel select {
+  appearance: auto;
+  padding: 0 8px;
+  min-width: 0;
+}
+.modelRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.modelActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.adminLayout .modelPanel p[role="status"] {
+  background: var(--dim);
+  border-radius: 10px;
+  padding: 12px;
+}
+@media (max-width: 620px) {
+  .modelRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

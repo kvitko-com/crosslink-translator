@@ -1,0 +1,5 @@
+{
+  "name": "@crosslink/api",
+  "private": true,
+  "type": "module"
+}

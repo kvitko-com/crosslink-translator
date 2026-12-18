@@ -1,0 +1,262 @@
+/* Paired routes share row heights even with long DNS names. */
+.accessControls .lanBox {
+  display: grid;
+  grid-template-rows: auto auto auto auto 1fr;
+  row-gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 841px) {
+  .accessControls .lanBox {
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+  }
+}
+.routeFacts,
+.reportFacts {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.routeFacts {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  align-content: start;
+  border-block: 1px solid var(--line);
+  padding-block: 13px;
+  gap: 10px;
+  font-size: 14px;
+}
+.routeFacts > div {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 10px;
+}
+.routeFacts dt,
+.reportFacts dt,
+.reportMeta,
+.serviceStamp,
+.channelReport header span,
+.logRow time,
+.logCode {
+  color: var(--sub);
+}
+.routeFacts dd,
+.reportFacts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.routeFacts dd {
+  text-align: right;
+}
+.routeChoice {
+  align-self: end;
+  font-size: 14px;
+}
+.lanBox .routeChoice p,
+.routeChoice select {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  margin: 5px 0 0;
+}
+.lanBox .routeChoice p {
+  margin: 5px 0 0;
+  font-size: 14px;
+}
+.panel .accessControls .lightButton,
+.panel .phoneSetup .lightButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+  min-height: 46px;
+  font-size: 14px;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.accessControls small {
+  margin: 0;
+  font-size: 13px;
+  color: var(--sub);
+}
+.phoneSetup {
+  margin-top: 16px;
+}
+.phoneSetup summary {
+  font-size: 14px;
+}
+.adminLayout .phoneSetup p {
+  line-height: 1.6;
+}
+.phoneSetup code {
+  margin-top: 5px;
+  letter-spacing: 0.025em;
+}
+.panel .phoneSetup .lightButton {
+  max-width: 330px;
+}
+.records {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.panel.records p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--sub);
+}
+.records header,
+.reportMeta,
+.reportPages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.panel.records .lightButton {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+  margin: 0;
+}
+.reportPages {
+  margin-top: 18px;
+}
+.serviceReport {
+  margin-top: 16px;
+  padding: 18px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+}
+.serviceReport header strong {
+  font-size: 16px;
+}
+.serviceStamp {
+  margin-top: 4px;
+}
+.reportFacts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 10px;
+  background: var(--dim);
+  border-radius: 10px;
+  padding: 15px;
+  margin: 14px 0;
+}
+.reportFacts dt,
+.logRow time,
+.logCode {
+  font-size: 13px;
+}
+.reportFacts dd {
+  font-size: 16px;
+  margin-top: 4px;
+}
+.serviceReport details {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.serviceReport summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding: 14px 0 0;
+  font-weight: 650;
+}
+.serviceReport details[open] summary {
+  margin-bottom: 14px;
+}
+.channelReport {
+  margin-top: 16px;
+}
+.logRow {
+  display: grid;
+  grid-template-columns: 110px 60px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.45;
+}
+.logRow [data-level] {
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+  border-radius: 8px;
+  background: var(--dim);
+  color: var(--accent);
+  padding: 3px;
+}
+.logRow [data-level="Warn"] {
+  color: #885310;
+  background: #fff4db;
+}
+.logRow [data-level="Error"] {
+  color: #942d2d;
+  background: #ffe7e4;
+}
+@media (max-width: 660px) {
+  .reportFacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .serviceReport {
+    padding: 12px;
+  }
+  .logRow {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  .logRow > div {
+    grid-column: 1 / -1;
+  }
+  .logRow br {
+    display: none;
+  }
+  .logRow time {
+    display: flex;
+    gap: 6px;
+  }
+  .reportPages {
+    gap: 4px;
+  }
+  .panel.records .lightButton {
+    padding-inline: 9px;
+  }
+  .routeFacts > div {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+}
+.reportFacts dt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.panel.records button.metricHelp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: var(--sub);
+  border: 0;
+  box-shadow: none;
+  border-radius: 50%;
+}
+.panel.records button.metricHelp:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--accent);
+  background: var(--paper);
+}
+.metricNote {
+  padding: 10px 14px;
+  margin: -6px 0 14px;
+  border-left: 3px solid var(--accent);
+  line-height: 1.5;
+  font-size: 14px;
+}
