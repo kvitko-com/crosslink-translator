@@ -102,3 +102,36 @@ test("legacy settings retain Mini and voice selection is restricted to supported
   );
   expect(modelSettings.safeParse({ ...old, voiceModel: "arbitrary" }).success).toBe(false);
 });
+
+test("Enhanced translates a non-English source without injecting an unrelated glossary", async () => {
+  const request: typeof fetch = async (_, init) => {
+    const body = JSON.parse(String(init?.body));
+    expect(body.messages[0].content).toContain("Russian speech into concise natural spoken English");
+    expect(JSON.parse(body.messages[1].content)).toMatchObject({
+      speech: "Мир вам.",
+      glossary: "",
+      corrections: [],
+    });
+    return Response.json({
+      choices: [
+        { message: { content: JSON.stringify({ translation: "Peace be with you.", quote: "" }) } },
+      ],
+    });
+  };
+  const result = await translate(
+    credential,
+    { profile: { terms: [] } },
+    "Мир вам.",
+    "",
+    "",
+    "",
+    undefined,
+    "",
+    AbortSignal.timeout(1500),
+    new Spend(),
+    request,
+    "en",
+    "ru",
+  );
+  expect(result.text).toBe("Peace be with you.");
+});

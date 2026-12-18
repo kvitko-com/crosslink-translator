@@ -130,7 +130,7 @@ export function duration(ms: number) {
     .join(":");
 }
 export function Flag({ code }: { code: Lang | "en" }) {
-  const name = code === "en" ? "us" : languages[code][2];
+  const name = languages[code][2];
   return <span className="flag" style={{ backgroundImage: `url(/${name}.svg)` }} aria-hidden="true" />;
 }
 export function Brand({ name }: { name?: string }) {
@@ -143,7 +143,7 @@ export function Brand({ name }: { name?: string }) {
 }
 export function Mode({
   v,
-  original = v.languages.length === 1 && v.languages[0] === "en",
+  original = v.languages.length === 1 && v.languages[0] === (v.spoken ?? "en"),
 }: {
   v: View;
   original?: boolean;

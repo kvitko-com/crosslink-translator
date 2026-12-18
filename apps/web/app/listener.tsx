@@ -35,9 +35,10 @@ export default function Listener({ display = false }: { display?: boolean }) {
   const [code, setCode] = useState<Lang>("ru"),
     [translationMode, changeMode] = useState(display ? 2 : 0),
     [joined, join] = useState(display);
-  const original = code === "en";
+  const spoken = v?.spoken ?? "en";
+  const original = code === spoken;
   const mode = original ? 1 : translationMode;
-  const options = (v?.languages ?? []).filter((c) => !display || c !== "en");
+  const options = (v?.languages ?? []).filter((c) => !display || c !== spoken);
   const [rows, show] = useState<Caption[]>([]),
     [customFont, size] = useState<number>(),
     [auto, follow] = useState(true);
@@ -73,15 +74,15 @@ export default function Listener({ display = false }: { display?: boolean }) {
   useEffect(() => {
     const saved = language.safeParse(localStorage.getItem("lang"));
     if (!v) return;
-    const preferred = saved.success ? saved.data : "ru";
-    const allowed = v.languages.filter((c) => !display || c !== "en");
+    const preferred = saved.success ? saved.data : (v.languages.find((c) => c !== spoken) ?? spoken);
+    const allowed = v.languages.filter((c) => !display || c !== spoken);
     const next = allowed.includes(preferred)
       ? preferred
-      : (allowed.find((c) => c !== "en") ?? allowed[0] ?? "ru");
-    // Waiting for English must never start a paid translation by fallback.
-    if (!display && preferred === "en" && !allowed.includes("en")) join(false);
+      : (allowed.find((c) => c !== spoken) ?? allowed[0] ?? spoken);
+    // Waiting for original audio must never start a paid translation by fallback.
+    if (!display && preferred === spoken && !allowed.includes(spoken)) join(false);
     setCode(next);
-  }, [v?.provider, v?.epoch, display]);
+  }, [v?.provider, v?.epoch, display, spoken, v?.languages.join(",")]);
   useEffect(() => {
     if (v?.state === "ended" && !display) join(false);
   }, [v?.state, display]);
@@ -204,7 +205,7 @@ export default function Listener({ display = false }: { display?: boolean }) {
         const matches = (pub: RemoteTrackPublication, p: RemoteParticipant) =>
           pub.trackSid === ticket.sid &&
           p.identity === "interpreter" &&
-          pub.trackName === (original ? "original.en" : `translation.${code}`);
+          pub.trackName === (original ? `original.${code}` : `translation.${code}`);
         function subscribe(pub: RemoteTrackPublication, p: RemoteParticipant) {
           if (valid() && matches(pub, p)) pub.setSubscribed(true);
         }
@@ -270,13 +271,56 @@ export default function Listener({ display = false }: { display?: boolean }) {
     el.scrollTop = el.scrollHeight;
     pinnedTop.current = el.scrollTop;
   };
+  // Follow the previous sentence on screen even when the oldest row expires.
+  // Pin the real scrollbar immediately so resize notifications cannot interrupt the glide.
+  const anchor = useRef<{ row: HTMLElement; top: number; font: number } | null>(null);
+  const glide = useRef<Animation | null>(null);
   useLayoutEffect(() => {
+    const el = box.current;
+    const list = content.current;
+    const last = list?.lastElementChild;
+    const previous = anchor.current;
     if (visible && auto) pin();
-  }, [visible, auto, rows, font]);
+    if (!visible || !auto || display || !el || !list || !rows.length || !(last instanceof HTMLElement)) {
+      anchor.current = null;
+      glide.current?.cancel();
+      return;
+    }
+    const top = last.offsetTop - el.scrollTop;
+    anchor.current = { row: last, top, font };
+    if (
+      !previous ||
+      previous.font !== font ||
+      !list.contains(previous.row) ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const shift = previous.top - (previous.row.offsetTop - el.scrollTop);
+    if (shift <= 0) {
+      if (last !== previous.row && el.scrollTop === 0)
+        last.animate([{ transform: "translateY(12px)" }, { transform: "translateY(0)" }], {
+          duration: 320,
+          easing: "ease-out",
+        });
+      return;
+    }
+    // Carry any unfinished motion forward when several captions arrive together.
+    const remaining = list.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+    glide.current?.cancel();
+    const distance = Math.min(shift + remaining, el.clientHeight);
+    glide.current = list.animate(
+      [{ transform: `translateY(${distance}px)` }, { transform: "translateY(0)" }],
+      { duration: 420, easing: "cubic-bezier(.22,.61,.36,1)" },
+    );
+  }, [visible, auto, display, rows, font]);
   useLayoutEffect(() => {
     const el = box.current;
     if (!visible || !auto || !el || !content.current) return;
-    const observer = new ResizeObserver(pin);
+    const observer = new ResizeObserver(() => {
+      pin();
+      const current = anchor.current;
+      if (current) current.top = current.row.offsetTop - el.scrollTop;
+    });
     observer.observe(el);
     observer.observe(content.current);
     return () => observer.disconnect();
@@ -323,14 +367,18 @@ export default function Listener({ display = false }: { display?: boolean }) {
         value={code}
         onChange={(e) => {
           const c = language.parse(e.target.value);
-          if (phone && joined && c === "en") enablePhone();
+          if (phone && joined && c === spoken) enablePhone();
           setCode(c);
           localStorage.setItem("lang", c);
         }}
       >
-        {[...new Set([...options.filter((c) => c === "en"), ...options, code])].map((c) => (
+        {[...new Set([...options.filter((c) => c === spoken), ...options, code])].map((c) => (
           <option key={c} value={c}>
-            {c === "en" ? "English · Original audio" : `${languages[c][0]} · ${languages[c][1]}`}
+            {c === spoken
+              ? `${languages[c][1]} · Original audio`
+              : c === "en"
+                ? "English · Translation"
+                : `${languages[c][0]} · ${languages[c][1]}`}
             {!v.languages.includes(c) ? " (unavailable)" : ""}
           </option>
         ))}
@@ -382,22 +430,24 @@ export default function Listener({ display = false }: { display?: boolean }) {
             follow(false);
         }}
       >
-        <div ref={content} style={{ display: "flow-root" }}>
-          {!rows.length && <p className="empty">{display ? label : "Waiting for captions…"}</p>}
-          {rows.map((r) => (
-            <p key={r.segmentId} className={r.status} dir="auto">
-              {r.reference && !original && (
-                <>
-                  <span className="verseTag">
-                    <BookOpen />
-                    {r.reference} · {editions[target.parse(code)]}
-                  </span>
-                  <br />
-                </>
-              )}
-              {r.text}
-            </p>
-          ))}
+        <div style={{ overflow: "clip" }}>
+          <div ref={content} style={{ display: "flow-root" }}>
+            {!rows.length && <p className="empty">{display ? label : "Waiting for captions…"}</p>}
+            {rows.map((r) => (
+              <p key={r.segmentId} className={r.status} dir="auto">
+                {r.reference && !original && target.safeParse(code).success && (
+                  <>
+                    <span className="verseTag">
+                      <BookOpen />
+                      {r.reference} · {editions[target.parse(code)]}
+                    </span>
+                    <br />
+                  </>
+                )}
+                {r.text}
+              </p>
+            ))}
+          </div>
         </div>
       </div>
       <div aria-live="polite" className="sr-only">
@@ -422,7 +472,7 @@ export default function Listener({ display = false }: { display?: boolean }) {
       <audio
         ref={player}
         muted={muted}
-        aria-label={original ? "Original English audio" : "Translated audio"}
+        aria-label={original ? `Original ${languages[spoken][1]} audio` : "Translated audio"}
       >
         <track kind="captions" />
       </audio>

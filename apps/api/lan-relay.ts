@@ -31,6 +31,7 @@ export class LanRelay {
     readonly code: Lang,
     readonly sid: string,
     private remove: () => void,
+    private spoken: Lang = "en",
   ) {}
   get listenerCount() {
     return this.clients.size;
@@ -47,7 +48,7 @@ export class LanRelay {
       !this.closed &&
       p.identity === "interpreter" &&
       pub.sid === this.sid &&
-      pub.name === (this.code === "en" ? "original.en" : `translation.${this.code}`) &&
+      pub.name === (this.code === this.spoken ? `original.${this.code}` : `translation.${this.code}`) &&
       pub.kind === TrackKind.KIND_AUDIO &&
       pub.source === TrackSource.SOURCE_MICROPHONE;
     const subscribe = (pub: RemoteTrackPublication, p: RemoteParticipant) => {
@@ -97,7 +98,7 @@ export class LanRelay {
         frames.push(
           Buffer.from(new Uint8Array(value.data.buffer, value.data.byteOffset, value.data.byteLength)),
         );
-        if (this.code !== "en" && frames.length < 4) continue;
+        if (this.code !== this.spoken && frames.length < 4) continue;
         const pcm = Buffer.concat(frames.splice(0));
         let compressed: Buffer | undefined;
         if (opusAvailable && [...this.clients.values()].some(Boolean)) {

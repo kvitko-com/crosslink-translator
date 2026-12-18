@@ -310,8 +310,8 @@ export async function setupNetwork({ store, api, admin, view, hubs, rtcURL, toke
   phone.get(`${root}/public/active`, async (req) => {
     const status = await view();
     if (!direct(req) && !status.englishExternal) {
-      status.languages = status.languages.filter((c) => c !== "en");
-      status.ready = status.ready.filter((c) => c !== "en");
+      status.languages = status.languages.filter((c) => c !== (status.spoken ?? "en"));
+      status.ready = status.ready.filter((c) => c !== (status.spoken ?? "en"));
     }
     return { ...status, lanAudio: true };
   });
@@ -340,7 +340,7 @@ export async function setupNetwork({ store, api, admin, view, hubs, rtcURL, toke
       if (!live) return res.code(409).send({ message: "Waiting for translation." });
       const { s } = live;
       const english = !!s.englishExternal || direct(req);
-      if (code === "en" && !english) return res.code(403).send();
+      if (code === (s.spoken ?? "en") && !english) return res.code(403).send();
       res.setCookie(
         "__Host-listen",
         JSON.stringify({ english, room: s.room, until: Date.now() + 600000 }),
@@ -367,7 +367,7 @@ export async function setupNetwork({ store, api, admin, view, hubs, rtcURL, toke
       const hub = hubs.get(code);
       if (!live || live.s.room !== access.data.room || !hub) return res.code(409).send();
       if (
-        code === "en" &&
+        code === (live.s.spoken ?? "en") &&
         (!access.data.english || (kind === "audio" && !live.s.englishExternal && !direct(req)))
       )
         return res.code(403).send();
@@ -403,7 +403,7 @@ export async function setupNetwork({ store, api, admin, view, hubs, rtcURL, toke
         relay = undefined;
       }
       if (!relay) {
-        relay = new LanRelay(code, live.sid, () => relays.delete(code));
+        relay = new LanRelay(code, live.sid, () => relays.delete(code), live.s.spoken);
         relays.set(code, relay);
         void relay.start(rtcURL, token(live.s, `relay-${randomUUID()}`));
       }

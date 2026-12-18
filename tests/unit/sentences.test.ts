@@ -65,3 +65,12 @@ it("keeps a spoken citation together and separates its introduction from a readi
   );
   expect(parts.take(7400, 0)?.speech).toBe("“For the Son of Man came to seek and to save the lost.”");
 });
+
+it("separates Mandarin sentences without whitespace and retains the closing quote", () => {
+  const parts = new Sentences();
+  parts.add("他说：“平安！”你好吗？欢迎。", "one", 100);
+  expect(parts.take(300, 0)?.speech).toBe("他说：“平安！”");
+  expect(parts.take(350, 0)?.speech).toBe("你好吗？");
+  expect(parts.take(400, 0)?.speech).toBe("欢迎。");
+  expect(parts.pending).toBe(false);
+});

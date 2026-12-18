@@ -10,7 +10,7 @@ export async function history(store: Store, query: unknown, logs = false) {
  WHERE church_id=(SELECT id FROM church WHERE slug='local') AND created>now()-interval '14 days'
  ORDER BY created DESC,id DESC LIMIT 11 OFFSET $1`
       : `SELECT left(id::text,8) AS ref,state->>'title' AS title,created,ended,cost::bigint::float8 AS cost,
- state->'languages' AS languages,state->>'provider' AS provider,state->>'reason' AS reason,
+ coalesce(state->>'spoken','en') AS spoken,state->'languages' AS languages,state->>'provider' AS provider,state->>'reason' AS reason,
  state->'performance' AS performance,state->>'input' AS input,
  (state->>'used')::bigint+CASE WHEN (state->>'activeSince')::bigint>0 THEN
  GREATEST(0,(extract(epoch from now())*1000)::bigint-(state->>'activeSince')::bigint) ELSE 0 END AS duration

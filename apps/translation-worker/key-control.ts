@@ -1,3 +1,4 @@
+import { tuning } from "../../packages/contracts/tuning.ts";
 import { voiceModel } from "../../packages/contracts/models.ts";
 import { randomUUID } from "node:crypto";
 import { testJob, testResult } from "../../packages/contracts/worship.ts";
@@ -61,6 +62,7 @@ export function keyControl(trial: Trial, token: string, request: typeof fetch = 
         id,
         target.parse((req.body as { target?: unknown }).target ?? "ru"),
         voiceModel.parse((req.body as { voiceModel?: unknown }).voiceModel),
+        tuning.shape.speed.parse((req.body as { speed?: unknown }).speed),
       ),
     );
     return res.type("audio/wav").send(wave);

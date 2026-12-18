@@ -30,9 +30,9 @@ const descriptions = {
   "Max pending":
     "Highest sampled number of phrases being prepared, including an unfinished sentence. A growing count suggests translation or narration is falling behind.",
   "Late / rejected":
-    "First count is stale speech skipped after more than 12 seconds from submission with more speech queued. Second count is narration withheld after unsuccessful verification.",
+    "First count is speech skipped beyond the service’s late limit with more speech queued. The clock starts after sentence buffering. Second count is speech withheld after unsuccessful generation or verification.",
   "Last health":
-    "Most recent rolling 60 seconds. A gap, active reconnect or average above 12 seconds means Degraded. From 8 through 12 seconds means Elevated delay. Healthy means no recent issue. Waiting indicates insufficient output. Idle means no translation demand.",
+    "Most recent rolling 60 seconds. A gap count at the configured limit, an active reconnect or an average above the service’s upper threshold means Degraded. The lower threshold starts Elevated delay. Healthy means no recent issue. Waiting indicates insufficient output. Idle means no translation demand.",
   "Worst health":
     "Most severe observed rating over the service. Failed takes precedence over Degraded, then Elevated delay and Healthy. Compare with the last rating to check recovery.",
   "Est. usage":

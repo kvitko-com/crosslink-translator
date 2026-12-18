@@ -4,6 +4,12 @@ import "./diagnostics.css";
 import { type ReactNode, useEffect, useState } from "react";
 import {
   BookOpen,
+  Clock3,
+  Mic,
+  CheckCircle2,
+  Circle,
+  RotateCcw,
+  Save,
   Languages,
   ArrowRight,
   ChevronDown,
@@ -14,7 +20,13 @@ import {
   LockKeyhole,
 } from "lucide-react";
 
-import { codes, languages, type Settings, prefs } from "../../../../packages/contracts/index";
+import {
+  language,
+  outputOptions,
+  languages,
+  type Settings,
+  prefs,
+} from "../../../../packages/contracts/index";
 import { StaffGate, useStatus, Nav, Flag, Switch, api, message } from "../shared";
 import { Cpu, ScrollText } from "lucide-react";
 import { ModelPanel } from "./models";
@@ -122,6 +134,11 @@ export default function Admin() {
         .catch((e) => show(message(e)));
     }
   }, [allowed]);
+  const spoken = edit?.spoken ?? "en";
+  const outputs = edit ? outputOptions(edit, live) : [];
+  const ordered = language.options
+    .slice()
+    .sort((a, b) => languages[a][1].localeCompare(languages[b][1]));
   const phase = v?.state;
   const [accessError, setAccessError] = useState("");
   const [saving, saveBusy] = useState(false);
@@ -169,17 +186,20 @@ export default function Admin() {
                   />
                 )}
                 {section === "studio" && (
-                  <section className="panel">
+                  <section className="panel modelPanel studioAdmin">
                     {edit && (
                       <form
-                        className="settings"
+                        onChange={() => show("")}
                         onSubmit={async (e) => {
                           e.preventDefault();
                           if (locked) return;
                           saveBusy(true);
                           try {
-                            set(prefs.parse(await api("/admin/settings", edit, "PATCH")));
-                            show("Settings saved.");
+                            const saved = prefs.parse(
+                              await api("/admin/settings", { ...edit, spoken, outputs }, "PATCH"),
+                            );
+                            set(saved);
+                            show("Settings saved. Studio is ready for the next service.");
                             await state.refresh();
                           } catch (e) {
                             show(message(e));
@@ -187,90 +207,189 @@ export default function Admin() {
                             saveBusy(false);
                           }
                         }}
-                        onChange={() => show("")}
                       >
                         <fieldset disabled={locked}>
-                          <label>
-                            Display name
-                            <input
-                              value={edit.name}
-                              onChange={(e) => set({ ...edit, name: e.target.value })}
-                              required
-                              maxLength={55}
-                            />
-                          </label>
-                          {v.provider === "openai" ? (
-                            <div className="limitControl">
-                              <h3>Broadcast duration</h3>
+                          <div className="tuneGrid">
+                            <section className="tuneCard">
+                              <h4>
+                                <Clock3 size={17} />
+                                Service defaults
+                              </h4>
                               <label>
-                                Minutes
+                                Display name
                                 <input
-                                  type="number"
-                                  min={1}
-                                  max={120}
                                   required
-                                  step={1}
-                                  value={edit.minutes || ""}
-                                  onChange={(e) => set({ ...edit, minutes: Number(e.target.value) })}
+                                  maxLength={55}
+                                  value={edit.name}
+                                  onChange={(e) => {
+                                    set({ ...edit, name: e.target.value });
+                                    show("");
+                                  }}
                                 />
                               </label>
+                              <label>
+                                Broadcast duration (minutes)
+                                <input
+                                  required
+                                  type="number"
+                                  min="1"
+                                  max="120"
+                                  value={edit.minutes || ""}
+                                  onChange={(e) => {
+                                    set({ ...edit, minutes: Number(e.target.value) });
+                                    show("");
+                                  }}
+                                />
+                              </label>
+                              {live ? (
+                                <p>
+                                  Up to 120 minutes, including time waiting for listeners. OpenAI bills
+                                  usage separately.
+                                </p>
+                              ) : (
+                                <div className="inputs">
+                                  {(["maxChannels", "budget"] as const).map((k, i) => (
+                                    <label key={k}>
+                                      {i ? "Limit ($)" : "Channels"}
+                                      <input
+                                        type="number"
+                                        required
+                                        min={i ? 0.05 : 1}
+                                        step={i ? 0.01 : 1}
+                                        max={i ? 15 : 3}
+                                        value={edit[k] || ""}
+                                        onChange={(e) => {
+                                          set({ ...edit, [k]: Number(e.target.value) });
+                                          show("");
+                                        }}
+                                      />
+                                    </label>
+                                  ))}
+                                </div>
+                              )}
+                            </section>
+                            <section className="tuneCard">
+                              <h4>
+                                <Mic size={17} />
+                                Source audio
+                              </h4>
+                              <label>
+                                Spoken language
+                                <select
+                                  aria-label="Spoken language"
+                                  value={spoken}
+                                  onChange={(e) => {
+                                    const next = language.parse(e.target.value);
+                                    set({
+                                      ...edit,
+                                      spoken: next,
+                                      outputs: outputs.map((c) => (c === next ? spoken : c)),
+                                    });
+                                    show("");
+                                  }}
+                                >
+                                  {ordered.map((c) => (
+                                    <option key={c} value={c}>
+                                      {languages[c][1]}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
                               <p>
-                                Choose 1–120 minutes for all languages, including time waiting for
-                                listeners. OpenAI bills usage separately. Crosslink Translator has no
-                                spending cap.
+                                Choose the language of the speaker or recording. Studio can also send
+                                this audio directly to listeners without AI.
                               </p>
+                              {spoken !== (v.spoken ?? "en") && v.englishExternal && (
+                                <p role="status">
+                                  Saving this change turns off public sharing of the original audio.
+                                  Re-enable it under Listener access if needed.
+                                </p>
+                              )}
+                            </section>
+                          </div>
+                          <div>
+                            <div className="tuneToolbar">
+                              <h3>
+                                <Languages size={18} />
+                                Translated languages
+                              </h3>
+                              <span className="wifiState">{outputs.length} selected</span>
                             </div>
-                          ) : (
-                            <>
-                              <div className="inputs">
-                                {(["maxChannels", "minutes", "budget"] as const).map((k, i) => (
-                                  <label key={k}>
-                                    {["Channels", "Minutes", "Limit ($)"][i]}
-                                    <input
-                                      type="number"
-                                      required
-                                      min={i === 2 ? 0.05 : 1}
-                                      step={i === 2 ? 0.01 : 1}
-                                      max={[3, 120, 15][i]}
-                                      value={edit[k] || ""}
-                                      onChange={(e) => set({ ...edit, [k]: Number(e.target.value) })}
-                                    />
-                                  </label>
-                                ))}
-                              </div>
-                              <p>Enabled languages</p>
-                              {codes.map((c) => {
-                                const on = edit.enabled.includes(c);
+                            <p>
+                              Select the channels to offer in Studio. Translation runs only when someone
+                              joins a channel.
+                            </p>
+                          </div>
+                          <div className="languageChoices">
+                            <div className="sourceChoice">
+                              <Flag code={spoken} />
+                              <span>
+                                <strong>{languages[spoken][1]}</strong>
+                                <small>Original audio</small>
+                              </span>
+                              <Mic size={17} aria-hidden />
+                            </div>
+                            {ordered
+                              .filter((c) => c !== spoken)
+                              .map((c) => {
+                                const active = outputs.includes(c),
+                                  Icon = active ? CheckCircle2 : Circle;
                                 return (
-                                  <div key={c} className="langRow">
+                                  <button
+                                    type="button"
+                                    key={c}
+                                    aria-label={languages[c][1]}
+                                    aria-pressed={active}
+                                    onClick={() => {
+                                      set({
+                                        ...edit,
+                                        outputs: active
+                                          ? outputs.filter((x) => x !== c)
+                                          : [...outputs, c],
+                                      });
+                                      show("");
+                                    }}
+                                  >
                                     <Flag code={c} />
-                                    <strong>{languages[c][1]}</strong>
-                                    <span>{c === "uk" ? "Mock only" : languages[c][0]}</span>
-                                    <Switch
-                                      label={languages[c][1]}
-                                      checked={on}
-                                      disabled={on && edit.enabled.length === 1}
-                                      onChange={() =>
-                                        set({
-                                          ...edit,
-                                          enabled: codes.filter((l) =>
-                                            l === c ? !on : edit.enabled.includes(l),
-                                          ),
-                                        })
-                                      }
-                                    />
-                                  </div>
+                                    <span>
+                                      <strong>{languages[c][1]}</strong>
+                                      <small lang={c}>{languages[c][0]}</small>
+                                    </span>
+                                    <Icon size={17} />
+                                  </button>
                                 );
                               })}
-                            </>
-                          )}
-                          <button type="submit" className="primary">
-                            {saving ? "Saving…" : "Save settings"}
-                          </button>
+                          </div>
+                          <p>
+                            {outputs.length === 0
+                              ? "Original audio only. Enable it in Studio to broadcast."
+                              : "Quick and Enhanced are available for all pairs. Sermon notes, church vocabulary and verified readings apply to English into Russian, Spanish or Ukrainian."}
+                          </p>
+                          <div className="modelActions">
+                            <button type="submit" className="primary">
+                              <Save size={16} />
+                              {saving ? "Saving…" : "Save settings"}
+                            </button>
+                            <button
+                              type="button"
+                              className="lightButton"
+                              onClick={() => {
+                                set({
+                                  ...edit,
+                                  spoken: "en",
+                                  outputs: live ? ["ru", "es", "uk"] : edit.enabled,
+                                });
+                                show("Save settings to apply the language defaults.");
+                              }}
+                            >
+                              <RotateCcw size={16} />
+                              Reset languages
+                            </button>
+                          </div>
                         </fieldset>
-                        {locked && !saving && <p>Stop the broadcast to change these settings.</p>}
                       </form>
                     )}
+                    {locked && !saving && <p>Stop the broadcast to change these settings.</p>}
                     {info && <p role="status">{info}</p>}
                   </section>
                 )}
@@ -279,9 +398,11 @@ export default function Admin() {
                     <NetworkAccess link={v.joinUrl} refresh={state.refresh} locked={locked}>
                       <div className="englishSharing">
                         <div className="langRow">
-                          <strong>Allow English on public listener links</strong>
+                          <strong>
+                            Allow {languages[v.spoken ?? "en"][1]} on public listener links
+                          </strong>
                           <Switch
-                            label="Allow English on public listener links"
+                            label={`Allow ${languages[v.spoken ?? "en"][1]} on public listener links`}
                             checked={!!v.englishExternal}
                             disabled={locked}
                             onChange={async () => {
@@ -304,11 +425,11 @@ export default function Admin() {
                           />
                         </div>
                         <p>
-                          Shares original audio through the public link when English is selected in
-                          Studio.
+                          Shares original audio through the public link when{" "}
+                          {languages[v.spoken ?? "en"][1]} is selected in Studio.
                         </p>
                         {accessError && <p role="alert">{accessError}</p>}
-                        {locked && !saving && <p>Stop the broadcast to change English access.</p>}
+                        {locked && !saving && <p>Stop the broadcast to change original audio access.</p>}
                       </div>
                     </NetworkAccess>
                   </section>

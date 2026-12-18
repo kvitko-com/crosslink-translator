@@ -166,7 +166,7 @@ it("requires Admin opt-in and fresh Studio consent before sharing English public
     const result = await stale.json();
     id = result.id;
     expect(stale.status).toBe(409);
-    expect(result.message).toContain("English access changed");
+    expect(result.message).toContain("Original audio access changed");
   } finally {
     if (id) await post(`${route}/${id}/stop`, {}, owner);
     expect((await patch(admin, false)).status).toBe(200);
@@ -185,5 +185,37 @@ it("restricts logs and reports to admins and returns at most ten sanitized rows"
     expect(JSON.stringify(result)).not.toMatch(
       /sourceSid|trialId|room|owner|transcript"|request_key|password/,
     );
+  }
+});
+
+it("requires fresh source consent and clears original audio sharing when changing speakers", async () => {
+  const admin = await login("admin");
+  const previous = await (await get("/admin/settings", admin)).json();
+  const update = (path: string, data: object) =>
+    fetch(root + path, {
+      method: "PATCH",
+      headers: { ...headers, cookie: admin },
+      body: JSON.stringify(data),
+    });
+  try {
+    expect((await update("/admin/network/english", { enabled: true })).status).toBe(200);
+    const change = await update("/admin/settings", {
+      ...previous,
+      spoken: "ru",
+      outputs: ["en", "es", "de", "fr"],
+    });
+    expect(change.status).toBe(200);
+    const status = view.parse(await (await get("/public/active")).json());
+    expect(status.englishExternal).toBe(false);
+    expect(status.spoken).toBe("ru");
+    expect(status.languages).toEqual(["ru", "en", "es", "de", "fr"]);
+    const start = (spoken: string, languages: string[]) =>
+      post(route, { title: "Test", confirmed: true, spoken, languages, input: "test" }, admin, {
+        "idempotency-key": randomUUID(),
+      });
+    expect((await start("en", ["ru"])).status).toBe(409);
+    expect((await start("ru", ["uk"])).status).toBe(400);
+  } finally {
+    expect((await update("/admin/settings", previous)).status).toBe(200);
   }
 });

@@ -1,3 +1,4 @@
+import { factory, type HealthLimits } from "../../packages/contracts/tuning.ts";
 import type { Channel, Assessment } from "../../packages/contracts/index.ts";
 
 // Monotonic event times stay in memory. Only summaries leave the worker.
@@ -7,7 +8,13 @@ export class HealthWindow {
   played(delay: number, at = performance.now()) {
     this.events.push({ at, delay, gaps: 0 });
   }
-  assess(channel: Channel, requested: boolean, at = performance.now()): Assessment {
+  assess(
+    channel: Channel,
+    requested: boolean,
+    at = performance.now(),
+    limits: HealthLimits = factory,
+    spoken: Channel["code"] = "en",
+  ): Assessment {
     const delta = channel.gaps - this.previousGaps;
     this.previousGaps = channel.gaps;
     if (delta > 0) this.events.push({ at, gaps: delta });
@@ -23,18 +30,20 @@ export class HealthWindow {
       }
     }
     const average = played ? total / played : undefined;
-    const connected = channel.code === "en" || requested;
+    const connected = channel.code === spoken || requested;
     const status =
       channel.state === "failed"
         ? "Failed"
         : !connected
           ? "Idle"
-          : channel.reconnecting || gaps > 0 || (average !== undefined && average > 12000)
+          : channel.reconnecting ||
+              gaps >= limits.gapCount ||
+              (average !== undefined && average > limits.degradedMs)
             ? "Degraded"
-            : average !== undefined && average >= 8000
+            : average !== undefined && average >= limits.elevatedMs
               ? "Elevated delay"
               : channel.state === "starting" ||
-                  (channel.code !== "en" && !played && channel.timing !== undefined) ||
+                  (channel.code !== spoken && !played && channel.timing !== undefined) ||
                   channel.firstAudioMs === undefined
                 ? "Waiting"
                 : "Healthy";

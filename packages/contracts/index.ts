@@ -1,23 +1,15 @@
+import { healthLimits } from "./tuning";
 import { mode, voice, recipe, selection, target } from "./worship";
 import { keyState } from "./key";
 import { z } from "zod";
-export const languages = {
-  en: ["English", "English", "us"],
-  es: ["Español", "Spanish", "es"],
-  fr: ["Français", "French", "fr"],
-  pt: ["Português", "Portuguese", "br"],
-  uk: ["Українська", "Ukrainian", "ua"],
-  ru: ["Русский", "Russian", "ru"],
-} as const;
-export const language = z.enum(["ru", "es", "fr", "pt", "uk", "en"]);
-export type Lang = z.infer<typeof language>;
-// Only translation targets belong in provider configuration and capacity limits.
-export const codes = language.options.filter((code) => code !== "en");
-export function translations(items: readonly Lang[]) {
-  return items.filter((code) => code !== "en");
+import { language, type Lang } from "./languages";
+export { languages, language, spokenName, preparedPair, type Lang } from "./languages";
+// The original track bypasses translation and metering in every language.
+export function translations(items: readonly Lang[], spoken: Lang = "en") {
+  return items.filter((code) => code !== spoken);
 }
-export function englishOnly(items: readonly Lang[]) {
-  return items.length === 1 && items[0] === "en";
+export function originalOnly(items: readonly Lang[], spoken: Lang = "en") {
+  return items.length === 1 && items[0] === spoken;
 }
 const list = z
   .array(language)
@@ -35,14 +27,28 @@ export const prefs = z
   .object({
     name: z.string().trim().min(1).max(55),
     serviceTitle: z.string().trim().min(1).max(70).optional(),
+    spoken: language.optional(),
+    outputs: z
+      .array(language)
+      .max(language.options.length - 1)
+      .optional(),
     enabled: list.refine((items) => !items.includes("en")),
     englishExternal: z.boolean().optional(),
     maxChannels: z.int().min(1).max(3),
     ...trialLimits.shape,
     shortTrial: z.boolean().default(false),
   })
-  .strict();
+  .strict()
+  .refine(
+    (s) =>
+      !s.outputs ||
+      (!s.outputs.includes(s.spoken ?? "en") && new Set(s.outputs).size === s.outputs.length),
+    { message: "Choose different spoken and translated languages." },
+  );
 export type Settings = z.infer<typeof prefs>;
+export function outputOptions(settings: Settings, live: boolean): Lang[] {
+  return translations(settings.outputs ?? (live ? target.options : settings.enabled), settings.spoken);
+}
 export const defaults: Settings = {
   name: "Crosslink Translator",
   enabled: ["ru", "es", "fr", "pt"],
@@ -62,11 +68,12 @@ export const start = z
   .object({
     title: z.string().trim().min(1).max(70),
     languages: list,
+    spoken: language.optional(),
     confirmed: z.literal(true),
     englishExternal: z.boolean().optional(),
     limits: trialLimits.optional(),
     selection: selection.optional(),
-    selections: z.partialRecord(target, selection).optional(),
+    selections: z.partialRecord(language, selection).optional(),
     input: z.enum(["test", "device", "file"]),
   })
   .strict();
@@ -104,7 +111,19 @@ export const assessment = z.object({
   average: z.number().nonnegative().optional(),
 });
 export type Assessment = z.infer<typeof assessment>;
+export const voiceIssue = z.enum([
+  "timeout",
+  "incomplete",
+  "filtered",
+  "cancelled",
+  "failed",
+  "missing audio",
+  "missing transcript",
+  "verification mismatch",
+]);
+export type VoiceIssue = z.infer<typeof voiceIssue>;
 export const health = z.object({
+  lastVoiceIssue: voiceIssue.optional(),
   assessment: assessment.optional(),
   timing: phraseStats.optional(),
   epoch: counter.optional(),
@@ -165,6 +184,7 @@ export const heartbeat = z
   .strict();
 const versions = z.record(z.string(), z.int().positive()).optional();
 export const channelStats = phraseStats.extend({
+  lastVoiceIssue: voiceIssue.optional(),
   lastHealth: assessment.optional(),
   worstHealth: z.enum(levels).optional(),
   peak: counter,
@@ -181,23 +201,25 @@ export const channelStats = phraseStats.extend({
   switched: z.boolean().optional(),
 });
 export const performanceStats = z.object({
+  healthLimits: healthLimits.optional(),
   peak: counter,
   models: modelSettings.optional(),
   channels: z.partialRecord(language, channelStats),
 });
 export type ChannelStats = z.infer<typeof channelStats>;
 export const service = z.object({
+  spoken: language.optional(),
   performance: performanceStats.optional(),
   versions,
   events: z.array(connectionEvent).max(40).optional(),
   sourceLost: z.boolean().optional(),
   selection: selection.optional(),
-  selections: z.partialRecord(target, selection).optional(),
+  selections: z.partialRecord(language, selection).optional(),
   meterRate: z.int().nonnegative().optional(),
   priorCost: z.int().nonnegative().optional(),
   changedAt: z.int().nonnegative().optional(),
   interrupted: z.boolean().optional(),
-  changedTarget: target.optional(),
+  changedTarget: language.optional(),
   trialId: z.uuid().optional(),
   englishExternal: z.boolean().optional(),
   id: z.uuid(),
@@ -241,22 +263,24 @@ export const report = z.object({
   worker: z.uuid(),
   generation: z.int().positive().optional(),
   room: z.uuid().optional(),
-  channels: z.array(health).max(4),
+  channels: z.array(health).max(language.options.length),
   source: z.boolean(),
   sourceSid: z.string().optional(),
   sourceAge: z.int().nonnegative().optional(),
   deltas: z.array(delta).max(100),
 });
 export const job = z.object({
+  spoken: language.optional(),
+  healthLimits: healthLimits.optional(),
   versions,
   demand: z.array(language),
-  selections: z.partialRecord(target, selection).optional(),
-  recipes: z.partialRecord(target, recipe).optional(),
+  selections: z.partialRecord(language, selection).optional(),
+  recipes: z.partialRecord(language, recipe).optional(),
   mode: mode.optional(),
   voice: voice.optional(),
   recipe: recipe.optional(),
   interrupt: z.boolean().optional(),
-  changedTarget: target.optional(),
+  changedTarget: language.optional(),
   room: z.uuid(),
   generation: z.int(),
   languages: list,
@@ -281,6 +305,7 @@ export const caption = z.object({
 });
 export type Caption = z.infer<typeof caption>;
 export const view = z.object({
+  spoken: language.optional(),
   versions,
   joinUrl: z.string().optional(),
   lanAudio: z.boolean().optional(),
@@ -302,11 +327,12 @@ export const view = z.object({
       trialReady: z.boolean(),
       sourceLost: z.boolean().optional(),
       selection: selection.optional(),
-      selections: z.partialRecord(target, selection).optional(),
+      selections: z.partialRecord(language, selection).optional(),
       uncertain: z.boolean().optional(),
       readingCode: language.optional(),
       reading: z.string().optional(),
       keyState: keyState.default("empty"),
+      healthLimits: healthLimits.optional(),
       channels: z.array(health),
       created: z.number(),
       listeners: z.number(),
@@ -354,7 +380,7 @@ export function estimated(s: Service, at: number) {
     usage(
       Math.max(0, at - (s.changedAt ?? 0)),
       1,
-      s.meterRate ?? translations(s.languages).length * s.rate,
+      s.meterRate ?? translations(s.languages, s.spoken).length * s.rate,
     )
   );
 }

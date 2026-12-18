@@ -31,7 +31,7 @@ export class LiveSource {
       this.track.readyState === "ended"
         ? "Input disconnected. Stop and select a working input."
         : this.media
-          ? "Reconnecting the English source. Some speech may be missed."
+          ? "Reconnecting the audio source. Some speech may be missed."
           : this.missed
             ? "Studio check-in missed. Retrying automatically…"
             : "",

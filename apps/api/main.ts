@@ -20,7 +20,9 @@ import {
   liveLimits,
   limitsMatch,
   prefs,
-  englishOnly,
+  originalOnly,
+  outputOptions,
+  preparedPair,
   translations,
   report,
   start,
@@ -41,16 +43,16 @@ import {
   setDemandRate,
 } from "./lifecycle.ts";
 
-import { preparation, loadRecipe } from "./preparation.ts";
+import { factory, healthSettings } from "../../packages/contracts/tuning.ts";
+import { preparation, loadRecipe, models } from "./preparation.ts";
 import {
   prices,
   correction,
   target,
-  type Target,
   type Selection,
   type Recipe,
 } from "../../packages/contracts/worship.ts";
-let pinned: { id: string; recipes: Partial<Record<Target, Recipe>> } | undefined;
+let pinned: { id: string; recipes: Partial<Record<Lang, Recipe>> } | undefined;
 let readingCode: Lang | undefined;
 let uncertain = false;
 let reading = "",
@@ -249,9 +251,7 @@ async function getView(user?: z.infer<typeof session>) {
   const { s, settings } = await store.current();
   const now = Date.now(),
     b = s && s.state !== "ended" ? s : null;
-  const limits = live
-    ? { ...settings, ...liveLimits(settings), enabled: [...target.options], maxChannels: 3 }
-    : settings;
+  const limits = live ? { ...settings, ...liveLimits(settings), maxChannels: 3 } : settings;
   const counts = b ? audience(b) : {};
   return view.parse({
     name: settings.name,
@@ -260,7 +260,8 @@ async function getView(user?: z.infer<typeof session>) {
     provider: conf.provider,
     title: b?.title ?? settings.serviceTitle ?? "Sunday Service",
     state: s?.provider === conf.provider ? s.state : "idle",
-    languages: b?.languages ?? ["en", ...limits.enabled],
+    spoken: b?.spoken ?? settings.spoken ?? "en",
+    languages: b?.languages ?? [settings.spoken ?? "en", ...outputOptions(limits, live)],
     englishExternal: b ? !!b.englishExternal : !!settings.englishExternal,
     generation: b?.generation ?? 0,
     versions: b?.versions,
@@ -281,6 +282,7 @@ async function getView(user?: z.infer<typeof session>) {
           settings: limits,
           id: b?.id ?? "",
           created: b?.created ?? 0,
+          healthLimits: b?.performance?.healthLimits,
           channels: b?.channels ?? [],
           counts,
           listeners: Object.values(counts).reduce((n, k) => n + k, 0),
@@ -362,6 +364,7 @@ app.post(route, async (req) => {
       s?.key === key &&
       s.owner === user.id &&
       s.title === body.title &&
+      (s.spoken ?? "en") === (body.spoken ?? "en") &&
       s.languages.join() === body.languages.join() &&
       s.input === body.input
     )
@@ -373,37 +376,43 @@ app.post(route, async (req) => {
     )
       deny(409, "Another service or request already exists.");
     if (!workerReady()) deny(503, "Translation worker offline");
-    const targets = translations(body.languages);
+    const spoken = settings.spoken ?? "en";
+    if ((body.spoken ?? "en") !== spoken)
+      deny(409, "Spoken language changed. Review Studio before starting.");
+    const targets = translations(body.languages, spoken);
+    const options = outputOptions(settings, live);
+    if (targets.some((c) => !options.includes(c)) || (!live && targets.length > settings.maxChannels))
+      deny(400, "Language limit exceeded");
     const needsAI = live && targets.length > 0;
-    const englishExternal = body.languages.includes("en") && !!settings.englishExternal;
+    const englishExternal = body.languages.includes(spoken) && !!settings.englishExternal;
     if (englishExternal !== !!body.englishExternal)
-      deny(409, "English access changed. Review who can hear the original audio.");
+      deny(409, "Original audio access changed. Review who can hear the original audio.");
     if (!targets.length && (body.selection || Object.keys(body.selections ?? {}).length))
-      deny(400, "English has no translation settings.");
+      deny(400, "Original audio has no translation settings.");
     const trialId = needsAI ? (await workerKey()).ticket : undefined;
     if (needsAI && !trialId)
       deny(409, "Ask an administrator to save the OpenAI API key in Admin first.");
-    if (live && (targets.some((c) => !target.safeParse(c).success) || body.input === "test"))
+    if (live && body.input === "test")
       deny(400, "Choose supported channels and an authorized recording or audio device.");
-    if (
-      !live &&
-      (targets.length > settings.maxChannels || targets.some((c) => !settings.enabled.includes(c)))
-    )
-      deny(400, "Language limit exceeded");
     if (!live && (body.selection || body.selections)) deny(409, "Live configuration unavailable.");
     if (live && !limitsMatch(settings, body.limits))
       deny(409, "Admin changed the service limits. Review the settings before starting.");
-    const selections: Partial<Record<Target, Selection>> = {};
-    const recipes: Partial<Record<Target, Recipe>> = {};
+    const selections: Partial<Record<Lang, Selection>> = {};
+    const recipes: Partial<Record<Lang, Recipe>> = {};
     if (live)
-      for (const lang of targets) {
-        const code = target.parse(lang);
+      for (const code of targets) {
         const pick = body.selections?.[code] ?? (code === "ru" ? body.selection : undefined);
         if (!pick) deny(400, "Choose settings for each enabled language.");
         selections[code] = pick;
-        recipes[code] = await loadRecipe(sql, church, pick, code, deny);
+        if (preparedPair(spoken, code)) {
+          recipes[code] = await loadRecipe(sql, church, pick, target.parse(code), deny);
+        } else {
+          if (pick.sermonId || pick.sermonRevision || pick.revision !== 0)
+            deny(409, "Review the language pair before starting.");
+          recipes[code] = { models: await models(sql, church), profile: { terms: [] } };
+        }
       }
-    const selected = selections.ru ?? selections.es ?? selections.uk;
+    const selected = Object.values(selections)[0];
     const now = Date.now(),
       seconds = settings.minutes * 60;
     if (
@@ -413,6 +422,7 @@ app.post(route, async (req) => {
     )
       deny(409, "Session has already ended.");
     const broadcast: Service = {
+      spoken,
       trialId,
       englishExternal,
       id: randomUUID(),
@@ -443,7 +453,14 @@ app.post(route, async (req) => {
       reason: "",
       provider: conf.provider,
     };
-    broadcast.performance = { peak: 0, channels: {}, models: Object.values(recipes)[0]?.models };
+    const pinnedModels = Object.values(recipes)[0]?.models;
+    const limits = live ? (pinnedModels ?? (await models(sql, church))).tuning : factory;
+    broadcast.performance = {
+      peak: 0,
+      channels: {},
+      models: pinnedModels,
+      healthLimits: healthSettings(limits),
+    };
     measure(broadcast, [], {}, now);
     await save(broadcast);
     await audit(user.id, "start", broadcast.id);
@@ -524,11 +541,12 @@ app.post(`${route}/:id/:action`, async (req) => {
       s.changedTarget = code;
       s.versions = { ...s.versions, [code]: s.generation };
       await save(s);
-      await sql.query("UPDATE language_preferences SET last_mode=$1 WHERE church_id=$2 AND code=$3", [
-        change.mode,
-        church,
-        code,
-      ]);
+      if (preparedPair(s.spoken ?? "en", code))
+        await sql.query("UPDATE language_preferences SET last_mode=$1 WHERE church_id=$2 AND code=$3", [
+          change.mode,
+          church,
+          code,
+        ]);
       await audit(user.id, change.interrupt ? "return_sermon" : `mode_${change.mode}`, id);
       reading = "";
       uncertain = false;
@@ -651,7 +669,7 @@ app.patch(`${root}/admin/network/english`, async (req) => {
   const user = staff(req, true);
   const { enabled } = z.object({ enabled: z.boolean() }).strict().parse(req.body);
   return store.transaction(async ({ s, sql, church, audit, settings }) => {
-    if (s && s.state !== "ended") deny(409, "Stop broadcasting before changing English access.");
+    if (s && s.state !== "ended") deny(409, "Stop broadcasting before changing Original audio access.");
     await sql.query("UPDATE church SET settings=$1,updated=now() WHERE id=$2", [
       { ...settings, englishExternal: enabled || undefined },
       church,
@@ -665,7 +683,8 @@ app.patch(`${root}/admin/settings`, async (req) => {
     settings = prefs.parse(req.body);
   return store.transaction(async ({ s, sql, church, audit, settings: old }) => {
     settings.serviceTitle = old.serviceTitle;
-    settings.englishExternal = old.englishExternal;
+    settings.englishExternal =
+      (settings.spoken ?? "en") === (old.spoken ?? "en") ? old.englishExternal : undefined;
     if (s && s.state !== "ended") deny(409, "Stop broadcasting before changing settings.");
     await sql.query("UPDATE church SET settings=$1,updated=now() WHERE id=$2", [settings, church]);
     await audit(user.id, "settings");
@@ -688,7 +707,8 @@ internal.post("/sync", async (req, res) => {
     if (live && signal.ticket && s?.trialId === signal.ticket && s.state === "ended")
       return "clear" as const;
     if (!s || !active(s) || guard(s, now) || s.provider !== conf.provider || !s.sourceSid) return null;
-    if (live && !englishOnly(s.languages) && (!s.trialId || s.trialId !== signal.ticket)) return null;
+    if (live && !originalOnly(s.languages, s.spoken) && (!s.trialId || s.trialId !== signal.ticket))
+      return null;
     if (s.worker && s.worker !== signal.worker) return null;
     s.worker = signal.worker;
     s.lease = now + 6000;
@@ -698,7 +718,7 @@ internal.post("/sync", async (req, res) => {
       const counts = audience(s);
       measure(s, channels, counts, now);
       observe(s, now, source, signal.sourceAge, channels);
-      if (englishOnly(s.languages)) {
+      if (originalOnly(s.languages, s.spoken)) {
         s.meterRate = 0;
         s.priorCost = 0;
       } else if (live && signal.usedMicros !== undefined) {
@@ -709,13 +729,9 @@ internal.post("/sync", async (req, res) => {
         setDemandRate(
           s,
           now,
-          translations(s.languages)
+          translations(s.languages, s.spoken)
             .filter((c) => counts[c] && !channels.some((x) => x.code === c && x.state === "failed"))
-            .reduce(
-              (sum, c) =>
-                sum + (live ? prices[s.selections?.[target.parse(c)]?.mode ?? "quick"] : s.rate),
-              0,
-            ),
+            .reduce((sum, c) => sum + (live ? prices[s.selections?.[c]?.mode ?? "quick"] : s.rate), 0),
         );
       s.state =
         source && s.channels.some((c) => c.sid && (c.state === "ready" || c.state === "degraded"))
@@ -735,7 +751,7 @@ internal.post("/sync", async (req, res) => {
             overflow: "The audio connection stalled. Check your network before restarting.",
             backlog: "Narration could not keep up. Try Quick.",
             media: "Audio publishing failed. Check the source and start a new broadcast.",
-            transcription: "English transcription failed. Check gpt-live-transcribe access.",
+            transcription: "Source transcription failed. Check gpt-live-transcribe access.",
             narration:
               "Narration failed or differed from the selected words. Check voice access or try Quick.",
             translation: "Text translation failed. Check model access or try Quick.",
@@ -775,7 +791,7 @@ internal.post("/sync", async (req, res) => {
   }
   if (signal.room === currentRoom && signal.generation === hubGeneration)
     for (const d of signal.deltas) {
-      if (d.code === "en" || !hubs.get(d.code)?.clients.size) continue;
+      if (d.code === (result.spoken ?? "en") || !hubs.get(d.code)?.clients.size) continue;
       hubs.get(d.code)?.add(d);
       readingCode = d.code;
       reading = d.reference ?? "";
@@ -784,6 +800,7 @@ internal.post("/sync", async (req, res) => {
     }
   if (result.selection && pinned?.id !== result.id) return null;
   return {
+    healthLimits: result.performance?.healthLimits,
     mode: result.selection?.mode,
     voice: result.selection?.voice,
     interrupt: result.interrupted,
@@ -796,8 +813,9 @@ internal.post("/sync", async (req, res) => {
         : undefined,
     room: result.room,
     generation: result.generation,
+    spoken: result.spoken,
     languages: result.languages,
-    demand: translations(result.languages).filter((code) => hubs.get(code)?.demand),
+    demand: translations(result.languages, result.spoken).filter((code) => hubs.get(code)?.demand),
     provider: conf.provider,
     sid: result.sourceSid,
     token: signal.room === result.room ? "" : await token(result, "interpreter"),

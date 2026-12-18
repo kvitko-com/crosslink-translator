@@ -1,12 +1,18 @@
+import { factory, type Tuning } from "../contracts/tuning.ts";
 // 24 kHz mono s16le. Keep sample rate and pitch constant. Align adjacent
 // waveform fragments before overlap-add, compensating for the previous offset.
-export function speechRate(ageMs: number, waitingMs: number, previous = 100) {
+export function speechRate(
+  ageMs: number,
+  waitingMs: number,
+  previous = 100,
+  { reserveMs, catchUpMs, maxPace }: Tuning = factory,
+) {
   // Processing time alone does not mean there is more speech ready to play.
-  // Protect a second of ready narration and change speed only between phrases.
-  if (waitingMs <= 1000) return 100;
-  const pressure = Math.min(waitingMs - 1000, Math.max(0, ageMs - 2000));
-  const desired = 100 + Math.min(12, Math.round(pressure / 300));
-  return Math.max(previous - 4, Math.min(previous + 4, desired));
+  // Protect the selected reserve of ready narration and change speed only between phrases.
+  if (waitingMs <= reserveMs) return 100;
+  const pressure = Math.min(waitingMs - reserveMs, Math.max(0, ageMs - catchUpMs));
+  const desired = 100 + Math.min(maxPace - 100, Math.round(pressure / 300));
+  return Math.min(maxPace, Math.max(previous - 4, Math.min(previous + 4, desired)));
 }
 export function tempo(pcm: Buffer, percent: number) {
   if (pcm.length < 4800 || percent <= 100) return pcm;
@@ -59,4 +65,21 @@ export function trimEdges(pcm: Buffer) {
   if (start === end) return pcm;
   while (end > start && Math.abs(pcm.readInt16LE(end - 2)) < 120) end -= 2;
   return pcm.subarray(Math.max(0, start - 2400), Math.min(pcm.length, end + 4800));
+}
+
+// Add only missing quiet to a completed sentence. Leave fragments and rejected
+// speech alone. A growing backlog should never be made worse by extra silence.
+export function sentenceTail(pcm: Buffer, settings: Tuning, lag: number, ready: number) {
+  if (!settings.sentencePauseMs || lag >= settings.skipMs * 0.75 || ready >= settings.reserveMs + 4000)
+    return pcm;
+  const target = settings.sentencePauseMs * 48;
+  let quiet = 0;
+  while (
+    quiet < target &&
+    quiet + 2 <= pcm.length &&
+    Math.abs(pcm.readInt16LE(pcm.length - quiet - 2)) < 120
+  )
+    quiet += 2;
+  if (quiet >= target || quiet === pcm.length) return pcm;
+  return Buffer.concat([pcm, Buffer.alloc(target - quiet)]);
 }

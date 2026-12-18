@@ -1,4 +1,7 @@
 "use client";
+import "./models.css";
+import { TuningCards, Control } from "./tuning";
+import { Languages, BookOpen, AudioLines, SpellCheck, RotateCcw, Save } from "lucide-react";
 import { useState, useEffect } from "react";
 import {
   defaults,
@@ -39,7 +42,7 @@ export function ModelPanel({ locked, ready }: { locked: boolean; ready: boolean 
     );
   function edit(value: ModelSettings) {
     set(value);
-    show("Unsaved changes");
+    show("Save settings to apply changes.");
     report("");
   }
   async function save(value: ModelSettings) {
@@ -77,23 +80,43 @@ export function ModelPanel({ locked, ready }: { locked: boolean; ready: boolean 
       lock(false);
     }
   }
+  const parsed = modelSettings.safeParse(draft);
+  const disabled = busy || locked;
+  const invalid = parsed.success ? "" : parsed.error.issues[0].message;
+  const dirty =
+    JSON.stringify(modelSettings.parse(saved)) !== JSON.stringify(parsed.success ? parsed.data : draft);
   return (
     <div className="panel modelPanel">
-      <p>
-        {locked
-          ? "Settings are locked during a service."
-          : "Saved changes apply to future services, voice previews and sermon analyses."}
-      </p>
-      {(["live", "preparation"] as const).map((k) => {
-        const c = draft[k],
-          title = k === "live" ? "Enhanced translation" : "Sermon analysis";
-        return (
-          <fieldset key={k} disabled={locked || busy}>
-            <legend>{title}</legend>
-            <div className="modelRow">
-              <label>
-                Model
+      <div className="tuneToolbar">
+        <div>
+          <h3>AI models</h3>
+          <span>{locked ? "Locked during a service" : "Save in standby for the next service."}</span>
+        </div>
+        <span className="wifiState">{dirty ? "Unsaved changes" : `Revision ${draft.revision}`}</span>
+      </div>
+      <div className="tuneGrid">
+        {(["live", "preparation"] as const).map((k) => {
+          const c = draft[k],
+            live = k === "live",
+            title = live ? "Enhanced translation" : "Sermon analysis",
+            Icon = live ? Languages : BookOpen;
+          return (
+            <section className="tuneCard" key={k}>
+              <h4>
+                <Icon size={17} />
+                {title}
+              </h4>
+              <Control
+                title="Model"
+                help={
+                  (live
+                    ? "Translates English phrases before narration. Slow responses can exceed the fixed 7.2-second text deadline."
+                    : "Reviews a manuscript during preparation. This choice does not affect live delay.") +
+                  " Multipliers compare text token prices with Luna."
+                }
+              >
                 <select
+                  disabled={disabled}
                   aria-label={`${title} model`}
                   value={c.model}
                   onChange={(e) => {
@@ -113,10 +136,17 @@ export function ModelPanel({ locked, ready }: { locked: boolean; ready: boolean 
                     </option>
                   ))}
                 </select>
-              </label>
-              <label>
-                Reasoning effort
+              </Control>
+              <Control
+                title="Reasoning effort"
+                help={
+                  live
+                    ? "Higher effort can add delay and cost to every phrase. Use none or low for live speech."
+                    : "Additional reasoning may help with complex texts but can cost more and take longer."
+                }
+              >
                 <select
+                  disabled={disabled}
                   aria-label={`${title} reasoning effort`}
                   value={c.effort}
                   onChange={(e) =>
@@ -129,87 +159,98 @@ export function ModelPanel({ locked, ready }: { locked: boolean; ready: boolean 
                       <option key={v}>{v}</option>
                     ))}
                 </select>
-              </label>
-            </div>
-            <p>
-              {k === "live"
-                ? "Use none or low for live speech. Slow responses can miss the 7.2 second deadline."
-                : "Higher effort can take longer and use more tokens. Multipliers compare text token prices with Luna."}
-            </p>
-          </fieldset>
-        );
-      })}
-      <fieldset disabled={locked || busy}>
-        <legend>Voice AI</legend>
-        <label>
-          Speech model
-          <select
-            value={draft.voiceModel}
-            onChange={(e) => edit({ ...draft, voiceModel: voiceModel.parse(e.target.value) })}
+              </Control>
+            </section>
+          );
+        })}
+        <section className="tuneCard">
+          <h4>
+            <AudioLines size={17} />
+            Voice AI
+          </h4>
+          <Control
+            title="Speech model"
+            help="Quick interprets directly. Enhanced reads translated text. Full costs more and may add delay. Preview a saved voice in Translation settings. Original English bypasses AI."
           >
-            <option value="gpt-realtime-2.1-mini">gpt-realtime-2.1-mini · Fast</option>
-            <option value="gpt-realtime-2.1">gpt-realtime-2.1 · Full</option>
-          </select>
-        </label>
-        <p>
-          Current model · <b>{saved?.voiceModel}</b>
-        </p>
-        <p>
-          Quick interprets with this model. Enhanced uses it to read the translated text. English passes
-          through unchanged.
-        </p>
-        <p>
-          Full costs more and may add delay. Check access with a voice preview in Translation settings
-          after saving.
-        </p>
-        <p>English transcription · gpt-live-transcribe</p>
-      </fieldset>
-      <fieldset disabled={locked || busy}>
-        <legend>Church vocabulary</legend>
-        <label>
-          Enhanced wording
-          <select
-            value={draft.vocabulary}
-            onChange={(e) =>
-              edit({ ...draft, vocabulary: modelSettings.shape.vocabulary.parse(e.target.value) })
-            }
+            <select
+              disabled={disabled}
+              aria-label="Speech model"
+              value={draft.voiceModel}
+              onChange={(e) => edit({ ...draft, voiceModel: voiceModel.parse(e.target.value) })}
+            >
+              {voiceModel.options.map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </Control>
+          <p>
+            Current · {saved?.voiceModel}
+            <br />
+            Transcription · gpt-live-transcribe
+          </p>
+        </section>
+        <section className="tuneCard">
+          <h4>
+            <SpellCheck size={17} />
+            Church vocabulary
+          </h4>
+          <Control
+            title="Enhanced wording"
+            help="Preferred and required wording allow grammatical changes. Exact substitutes eligible reviewed standalone phrases locally. Verified Scripture takes priority."
           >
-            <option value="preferred">Prefer saved wording</option>
-            <option value="required">Require in AI instructions</option>
-            <option value="exact">Exact standalone phrases</option>
-          </select>
-        </label>
-        <p>
-          AI instructions allow grammatical changes. Exact mode also substitutes whole phrases locally
-          for reviewed entries without context and sermon corrections. Context-specific entries remain
-          guidance. Verified Scripture takes priority.
-        </p>
-      </fieldset>
+            <select
+              disabled={disabled}
+              aria-label="Enhanced wording"
+              value={draft.vocabulary}
+              onChange={(e) =>
+                edit({ ...draft, vocabulary: modelSettings.shape.vocabulary.parse(e.target.value) })
+              }
+            >
+              <option value="preferred">Prefer saved wording</option>
+              <option value="required">Require in instructions</option>
+              <option value="exact">Exact standalone phrases</option>
+            </select>
+          </Control>
+          <p>Applies to Enhanced translation. Review individual terms in Translation settings.</p>
+        </section>
+      </div>
+      <TuningCards
+        model={draft.voiceModel}
+        locked={disabled}
+        values={draft.tuning}
+        update={(tuning) => edit({ ...draft, tuning })}
+      />
       <div className="modelActions">
         <button
-          type="button"
           className="primary"
-          disabled={busy || locked}
+          type="button"
+          disabled={disabled || !parsed.success || !dirty}
           onClick={() => void save(draft)}
         >
-          Save settings
+          <Save size={16} />
+          {busy ? "Working…" : "Save settings"}
         </button>
         <button
-          type="button"
           className="lightButton"
-          disabled={busy || locked}
+          type="button"
+          disabled={disabled}
           onClick={() => edit({ ...defaults, revision: draft.revision })}
         >
+          <RotateCcw size={16} />
           Restore defaults
         </button>
       </div>
-      {notice && <p role="status">{notice}</p>}
-      <fieldset disabled={locked || busy}>
-        <legend>Test translation</legend>
-        <div className="modelRow">
-          <label>
-            English phrase
+      {invalid ? <p role="alert">{invalid}</p> : notice && <p role="status">{notice}</p>}
+      <section className="tuneCard testModel">
+        <h4>Test translation</h4>
+        <div className="sampleGrid">
+          <Control
+            title="English phrase"
+            help="Tests the draft text model and saved church vocabulary without sermon notes or audio. It does not measure speech or playback timing."
+          >
             <input
+              aria-label="English phrase"
+              disabled={disabled}
               value={speech}
               maxLength={360}
               onChange={(e) => {
@@ -217,10 +258,14 @@ export function ModelPanel({ locked, ready }: { locked: boolean; ready: boolean 
                 report("");
               }}
             />
-          </label>
-          <label>
-            Language
+          </Control>
+          <Control
+            title="Language"
+            help="Choose which language and saved vocabulary to use for this sample. The test leaves Studio unchanged."
+          >
             <select
+              disabled={disabled}
+              aria-label="Language"
               value={language}
               onChange={(e) => {
                 choose(e.target.value);
@@ -233,23 +278,22 @@ export function ModelPanel({ locked, ready }: { locked: boolean; ready: boolean 
                 </option>
               ))}
             </select>
-          </label>
+          </Control>
+          <button
+            type="button"
+            className="lightButton"
+            disabled={disabled || !parsed.success || !ready || !speech.trim()}
+            onClick={() => void sample()}
+          >
+            Test translation
+          </button>
         </div>
         <p>
-          Uses the settings shown here and saved church vocabulary. Testing can send this text and
-          matching terms to OpenAI and incur usage. No audio is sent.
+          Text only · Sends this phrase and matching terms to OpenAI. Usage may incur charges.{" "}
+          {!ready && "Requires a saved key and an available worker."}
         </p>
-        {!ready && <p>Testing needs a saved API key and an available worker.</p>}
-        <button
-          className="lightButton"
-          type="button"
-          disabled={!ready || !speech.trim()}
-          onClick={() => void sample()}
-        >
-          Test translation
-        </button>
         {result && <p role="status">{result}</p>}
-      </fieldset>
+      </section>
     </div>
   );
 }

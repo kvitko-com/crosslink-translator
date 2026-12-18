@@ -1,8 +1,8 @@
 # Crosslink Translator
 
-Crosslink Translator runs in Docker on the operator Mac. English speech can be interpreted into Russian, Spanish and Ukrainian at the same time. One stream per language serves all listeners. Each translation channel waits for its first listener and stops translation after the last disconnect. Text-only listeners and caption displays count. The source and service clock keep advancing.
+Crosslink Translator runs in Docker on the operator Mac. In **Admin → Studio settings**, select a spoken language and one or more translated languages. Choices include English, French, German, Mandarin Chinese, Portuguese, Russian, Spanish and Ukrainian. English into Russian, Spanish and Ukrainian remains the default. One stream per language serves all listeners. Each translation channel waits for its first listener and stops translation after the last disconnect. Text-only listeners and caption displays count. The source and service clock keep advancing.
 
-**Original English** — In Studio, select **English** alone or alongside translations. Listeners can select **English · Original audio** for audio without captions. English alone requires no OpenAI key. Public English defaults off under **Admin → Listener access**. See the [operator guide](docs/RUNBOOK.md#original-english-audio).
+**Original audio** — Select the speaker’s language in Studio to send unmodified speech alone or alongside translations. This channel has no captions and needs no AI key when used alone. Public access to the original defaults off. Changing the spoken language resets that permission. [Language setup and original audio](docs/RUNBOOK.md#spoken-and-translated-languages).
 
 **Billing** — OpenAI charges for usage. There is no app spending cap. Admin sets one time limit for the entire service, up to 120 minutes. Voice previews make separate requests. Verify usage in the provider dashboard.
 
@@ -29,13 +29,13 @@ Direct Wi-Fi listening is on whenever the Mac has a configured private address. 
 
 ### Optional remote access
 
-Install and sign in to Tailscale. For public listening, run **Enable Tailscale Funnel.command** on the Mac, then enable **Tailscale access** in Admin. The helper configures a dedicated listener relay and uses `tailscale funnel --bg 18443`. The command alone requires that relay to be running. Verify the URL and connection from Admin and test on cellular. Keep Studio, Admin and the database private. Public English requires a separate switch. See [listener access](docs/RUNBOOK.md#listener-qr-codes).
+Install and sign in to Tailscale. For public listening, run **Enable Tailscale Funnel.command** on the Mac, then enable **Tailscale access** in Admin. The helper configures a dedicated listener relay and uses `tailscale funnel --bg 18443`. The command alone requires that relay to be running. Verify the URL and connection from Admin and test on cellular. Keep Studio, Admin and the database private. Public sharing of original audio requires a separate switch. See [listener access](docs/RUNBOOK.md#listener-qr-codes).
 
 ## Prepare a service
 
 1. In [Admin](http://localhost:3000/admin/) open **Translation settings**. Choose a language to review the starter vocabulary, default mode and voice. Have a fluent reviewer check names and church terminology.
 2. In [Sermons](http://localhost:3000/prepare/) import one manuscript for all channels. Analyze sermon sends it to OpenAI when ready in standby. Review terms by language and choose Save and prepare for broadcast. Enhanced uses relevant excerpts during speech.
-3. **Quick** uses one male voice, with direct speech generation from English transcription. **Enhanced** adds a separate text translation step, vocabulary, sermon context and verified Scripture. Select Male or Female per language. Longer sentences can take more than five seconds.
+3. **Quick** uses one male voice, with direct speech generation from the source transcript. **Enhanced** adds a separate text translation step. English into Russian, Spanish and Ukrainian can also use vocabulary, sermon context and verified Scripture. Select Male or Female per language. Longer sentences can take more than five seconds.
 4. The [Bible index](packages/sermon/NOTICE.md) covers Russian Synodal, Spanish Reina-Valera 1960 and Ukrainian Ohienko. The authorized Spanish text lives separately in `.local/bibles/rvr60.json.gz`. On another machine, transfer it privately with permission before starting. Without it Spanish uses ordinary translation and cannot preview exact passages.
 
 ## Recover a stream
@@ -50,7 +50,7 @@ The [local index](packages/sermon/NOTICE.md) includes the Russian Synodal Bible.
 
 1. Start Docker Desktop and open **Start Crosslink Translator.command**. On first use, double-click **Admin Password.command** in the same folder. Enter a new password twice, then sign in to [Admin](http://localhost:3000/admin/). See [password recovery](docs/RUNBOOK.md#admin-password). Choose **OpenAI API key** to enter a project key in the masked control if needed. The worker encrypts the saved key locally.
 2. Open the [studio](http://localhost:3000/). Use the pencil to edit the service title. Changes are visible to listeners before and during the broadcast. Select an authorized mixer input or file. A blank **Start at** returns to **00:00** when you leave the field.
-3. Enable the languages. For each translation, choose the mode, voice and saved sermon. For English, check who can hear the original audio. Verify input, phone access and the time limit. Keep the computer awake.
+3. Enable the languages. For each translation, choose the mode, voice and saved sermon. For the spoken language, check who can hear the original audio. Verify input, phone access and the time limit. Keep the computer awake.
 4. Choose **Start broadcast**, review the source and permissions, and choose **Go live**. The channel rows show listener connections per language. Open a listener to check sound. Closing test listeners saves usage.
 5. Choose **Stop broadcast** to end immediately. Enhanced can finish pending phrases at file end within the service deadline. Stopping manually discards queued speech.
 
@@ -64,15 +64,15 @@ Use only a trusted computer and browser. The page encrypts each new entry for th
 
 While idle, open **Admin → Studio settings**, set **Minutes** and save. The timer includes setup and periods without listeners. The service winds down within the last five seconds. Starting another service requires confirmation.
 
-The original file stays on this computer. The browser streams the playing audio in real time to the local worker during a broadcast. The worker sends speech to OpenAI when a live translation channel has listeners. English playback alone stays out of OpenAI. File selection and preview stay local. Crosslink Translator does not archive the recording or captions. Keep personal material out of the service title and the audio. You can also select an authorized mixer or microphone as the source.
+The original file stays on this computer. The browser streams the playing audio in real time to the local worker during a broadcast. The worker sends speech to OpenAI when a live translation channel has listeners. Original playback alone stays out of OpenAI. File selection and preview stay local. Crosslink Translator does not archive the recording or captions. Keep personal material out of the service title and the audio. You can also select an authorized mixer or microphone as the source.
 
 ## Channel health and reports
 
 Studio reassesses each active language over the last 60 seconds. Delay covers the time from the first transcript fragment to server playback. It excludes delivery to phones. The assessment has no effect on speech generation or skipping rules.
 
-| Rating | How to interpret it |
+| Rating | How to interpret it with default thresholds |
 | --- | --- |
-| Healthy | Output is available, with no recent gap and average phrase delay under 8 seconds. English has no AI delay measurement. |
+| Healthy | Output is available, with no recent gap and average phrase delay under 8 seconds. Original audio has no AI delay measurement. |
 | Elevated delay | Played phrases average 8 through 12 seconds. Compare sentence buffering, translation and narration times. |
 | Degraded | An audio gap occurred in the window, the provider is reconnecting, or average delay exceeds 12 seconds. |
 | Failed | The channel stopped processing. Check Logs for the fault. |
@@ -81,6 +81,12 @@ Studio reassesses each active language over the last 60 seconds. Delay covers th
 In **Admin → Recent services**, expand a service to compare each language’s last and worst rating, mode, voice, listener peak and timings. Select the circled **i** for calculation details. History covers 12 months with ten entries per page. **Logs** contains the last 14 days of compact diagnostic events. No ratings are reconstructed for earlier versions.
 
 **AI model settings** independently controls Enhanced translation, sermon analysis, reasoning effort, vocabulary behavior and the speech model used by both Quick and Enhanced. Mini is the voice default. Model availability depends on the provider account. Changes apply after saving in standby.
+
+In **Performance tuning**, select a speech preset for the chosen Realtime model. Mini offers Natural cadence, Complete thoughts and Steady pace. Full offers Measured delivery and Reflective reading. Choosing a preset fills the audio settings and preserves health thresholds. Save in standby and compare results in Recent services.
+
+Quick can retry an unusable voice response once and continues after an isolated lost phrase. Two consecutive losses trigger bounded recovery on the affected language track. See [translation recovery](docs/RUNBOOK.md#if-translation-stops-or-breaks-up) for limits and diagnostics.
+
+You can also adjust sentence buffering, voice speed, narration retry, playback and the 60-second health thresholds. Select the circled **i** beside a field for its effect and default. **Reset tuning** keeps your models and wording preferences. Save before starting a service. New service reports include the thresholds and any custom audio settings used. See the [tuning guide](docs/RUNBOOK.md#performance-tuning) for defaults and a comparison exercise.
 
 ## Project structure
 

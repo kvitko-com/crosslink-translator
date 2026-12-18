@@ -9,12 +9,13 @@ import {
   languages,
   type ChannelStats,
 } from "../../../../packages/contracts/index";
+import { TuningSummary } from "./tuning";
 import { Metrics } from "./metrics";
 import { api, message } from "../shared";
 const labels: Record<ConnectionEvent["kind"], string> = {
   channel_failed: "Channel failed",
-  speech_delay: "Phrase delay reached 8 seconds",
-  speech_restored: "Phrase delay below 8 seconds",
+  speech_delay: "Phrase delay reached the configured warning threshold",
+  speech_restored: "Phrase delay below the warning threshold",
   phrase_rejected: "Voice output rejected",
   phrase_late: "Late phrase skipped",
   check_late: "Studio checked in after a delay",
@@ -22,9 +23,9 @@ const labels: Record<ConnectionEvent["kind"], string> = {
   check_timeout: "Studio check-in restored after a timeout",
   check_http: "Studio check-in restored after a server response error",
   media_resumed: "Studio media reconnected",
-  source_lost: "English audio interrupted",
-  source_back: "English audio restored",
-  source_replaced: "Studio republished the English source",
+  source_lost: "Source audio interrupted",
+  source_back: "Source audio restored",
+  source_replaced: "Studio republished the audio source",
   provider_retry: "Translation connection retry",
   provider_back: "Translation connection restored",
   audio_gap: "Translated audio skipped",
@@ -43,6 +44,7 @@ const serviceRow = z.object({
   ended: z.string().nullable(),
 
   cost: z.number(),
+  spoken: language.default("en"),
   languages: z.array(language),
   reason: z.string(),
   duration: z.coerce.number(),
@@ -80,13 +82,21 @@ function duration(ms: number) {
     .join(":");
 }
 const seconds = (ms?: number) => (ms === undefined ? "—" : `${(ms / 1000).toFixed(2)} s`);
-function ChannelReport({ row, code }: { row: ChannelStats; code: z.infer<typeof language> }) {
+function ChannelReport({
+  row,
+  code,
+  spoken,
+}: {
+  spoken: z.infer<typeof language>;
+  row: ChannelStats;
+  code: z.infer<typeof language>;
+}) {
   return (
     <section className="channelReport">
       <header>
         <strong>{languages[code][1]}</strong>
         <span>
-          {code === "en" ? (
+          {code === spoken ? (
             "Mode: Original audio"
           ) : row.mode ? (
             <>
@@ -105,7 +115,7 @@ function ChannelReport({ row, code }: { row: ChannelStats; code: z.infer<typeof 
           "Worst health": row.worstHealth ?? "—",
           "Peak listeners": row.peak,
           "Audio gaps": row.gaps,
-          ...(code === "en"
+          ...(code === spoken
             ? { "First audio": seconds(row.first) }
             : {
                 Retries: row.retries,
@@ -131,6 +141,7 @@ function ChannelReport({ row, code }: { row: ChannelStats; code: z.infer<typeof 
               }),
         }}
       />
+      {row.lastVoiceIssue && <p>Last voice issue · {row.lastVoiceIssue}</p>}
       {row.failure && <p role="alert">Channel error · {row.failure}</p>}
     </section>
   );
@@ -168,14 +179,14 @@ function ServiceReport({ r }: { r: z.infer<typeof serviceRow> }) {
         }}
       />
       <div className="reportMeta">
-        {r.languages.join(" · ").toUpperCase()}
+        Spoken · {languages[r.spoken][1]} · Channels · {r.languages.join(" · ").toUpperCase()}
         <span>
           {r.input} ·{" "}
           {r.provider === "mock"
             ? "Test"
             : models
               ? models.voiceModel
-              : r.languages.every((c) => c === "en")
+              : r.languages.every((c) => c === r.spoken)
                 ? "Original audio"
                 : "OpenAI"}
         </span>
@@ -196,10 +207,11 @@ function ServiceReport({ r }: { r: z.infer<typeof serviceRow> }) {
             Vocabulary · {models.vocabulary} · Settings revision {models.revision}
           </p>
         )}
+        <TuningSummary model={models?.voiceModel} values={models?.tuning} health={perf?.healthLimits} />
         {!perf && <p>Listener and timing measurements were unavailable for this service.</p>}
         {r.languages.map((code) => {
           const row = perf?.channels[code];
-          return row ? <ChannelReport row={row} code={code} key={code} /> : null;
+          return row ? <ChannelReport spoken={r.spoken} row={row} code={code} key={code} /> : null;
         })}
       </details>
     </article>

@@ -1,5 +1,5 @@
 import { ProviderError } from "./narrator.ts";
-import type { Failure } from "../contracts/index.ts";
+import type { Failure, VoiceIssue } from "../contracts/index.ts";
 import { readFileSync } from "node:fs";
 import { WebSocket } from "ws";
 import { z } from "zod";
@@ -7,6 +7,7 @@ import type { Lang, delta } from "../contracts/index.ts";
 import { Framer, resample } from "../audio/index.ts";
 import lines from "./samples.json" with { type: "json" };
 export type Events = {
+  voiceIssue?: (issue: VoiceIssue) => void;
   gap?: () => void;
   played?: (wait: number) => void;
   audio: (frame: Int16Array) => void;
@@ -25,7 +26,7 @@ export class Mock implements TranslationProvider {
   private clips: Int16Array[] = [];
   private active = false;
   constructor(
-    private code: Exclude<Lang, "en">,
+    private code: Lang,
     private events: Events,
     private faults: { delay?: number; failAt?: number; duplicate?: boolean } = {},
   ) {}
@@ -34,6 +35,10 @@ export class Mock implements TranslationProvider {
     this.clips =
       fixtures.get(this.code) ??
       lines[this.code].map((_, i) => {
+        if (this.code === "en" || this.code === "de" || this.code === "zh")
+          return Int16Array.from({ length: 48000 }, (_, n) =>
+            Math.round(3200 * Math.sin((n / 24000) * Math.PI * 880)),
+          );
         const b = readFileSync(new URL(`./synthetic/${this.code}${i}.pcm`, import.meta.url));
         return resample(new Int16Array(b.buffer, b.byteOffset, b.length / 2), 22050);
       });

@@ -1,0 +1,223 @@
+.adminLayout .modelPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.tuneToolbar,
+.tuneCard h4,
+.tuneLabel,
+.modelActions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.tuneToolbar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  color: var(--sub);
+}
+.tuneToolbar h3,
+.tuneCard h4 {
+  font-size: 15px;
+  font-weight: 680;
+  color: var(--ink);
+  margin: 0 0 5px;
+}
+.tuneCard h4 svg {
+  color: var(--accent);
+}
+.tuneCard {
+  background: var(--dim);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  min-width: 0;
+}
+.tuneGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.tuneField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(124px, 47%);
+  align-items: center;
+  gap: 6px 10px;
+  padding: 7px 0;
+  min-width: 0;
+}
+.tuneField + .tuneField {
+  border-top: 1px solid var(--line);
+}
+.tuneLabel {
+  gap: 2px;
+  font-weight: 560;
+  line-height: 1.3;
+}
+.tuneLabel [data-custom="true"] {
+  color: var(--accent);
+  font-weight: 720;
+}
+.adminLayout .modelPanel :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 9px;
+  height: 39px;
+  min-height: 39px;
+  appearance: auto;
+  font: inherit;
+  font-weight: 550;
+  padding: 0 9px;
+  margin: 0;
+}
+.adminLayout .modelPanel p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sub);
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+.adminLayout .modelPanel .tuneHelp,
+.adminLayout .modelPanel p[role] {
+  grid-column: 1 / -1;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  margin: 0;
+}
+.adminLayout .modelPanel p[role="alert"] {
+  color: #8b3404;
+  background: #fff1da;
+}
+.adminLayout .modelPanel .tuneInfo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 28px;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  color: var(--sub);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: none;
+}
+.adminLayout .modelPanel .tuneInfo:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--paper);
+  color: var(--accent);
+}
+.modelActions {
+  flex-wrap: wrap;
+}
+.adminLayout .modelPanel :is(.lightButton, .primary) {
+  margin: 0;
+  padding: 8px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  gap: 7px;
+  font-size: 14px;
+}
+.modelActions button {
+  flex: 1 1 175px;
+}
+.sampleGrid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 0.65fr) auto;
+  align-items: end;
+}
+.sampleGrid .tuneField {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  border: none;
+}
+@media (max-width: 960px) {
+  .tuneGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .sampleGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 510px) {
+  .tuneField {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .tuneCard {
+    padding: 12px;
+  }
+  .tuneGrid,
+  .adminLayout .modelPanel {
+    gap: 12px;
+  }
+  .adminLayout .modelPanel .tuneToolbar .lightButton {
+    width: 100%;
+  }
+}
+.delayNote summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+}
+.presetGrid {
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));
+  gap: 12px;
+}
+.adminLayout .modelPanel .presetChoice {
+  margin: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+  text-align: left;
+  white-space: normal;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 14px;
+  background: var(--paper);
+  color: var(--sub);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.adminLayout .modelPanel .presetChoice:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  border-color: var(--accent);
+  background: var(--dim);
+}
+.adminLayout .modelPanel .presetChoice[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.presetChoice strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 15px;
+}
+.modelPanel .presetChoice svg,
+.presetChoice small {
+  color: var(--accent);
+}
+.presetChoice small {
+  font-size: 13px;
+  font-weight: 580;
+}

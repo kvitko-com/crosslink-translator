@@ -1,3 +1,4 @@
+import { factory } from "../../packages/contracts/tuning.ts";
 import {
   type Service,
   levels,
@@ -11,7 +12,7 @@ export function elapsed(s: Service, now: number) {
   return s.used + (s.activeSince ? Math.max(0, now - s.activeSince) : 0);
 }
 export function remaining(s: Service, now: number) {
-  const rate = s.meterRate ?? s.rate * translations(s.languages).length;
+  const rate = s.meterRate ?? s.rate * translations(s.languages, s.spoken).length;
   if (!s.budget || !rate) return s.deadline - now;
   return Math.min(
     s.deadline - now,
@@ -135,6 +136,7 @@ export function measure(s: Service, channels: Channel[], counts: Record<string, 
     row.pending = Math.max(row.pending, c.pendingPhrases ?? 0);
     row.speech = Math.max(row.speech, c.speechMs ?? 0);
     row.first ??= c.firstAudioMs;
+    if (c.lastVoiceIssue) row.lastVoiceIssue = c.lastVoiceIssue;
     if (c.failure) row.failure = c.failure;
     for (const k of ["late", "rejected"] as const) {
       const added = diff(c[k], prev?.[k]);
@@ -146,10 +148,11 @@ export function measure(s: Service, channels: Channel[], counts: Record<string, 
         row[k] += diff(c.timing[k], prev?.timing?.[k]);
       row.worst = Math.max(row.worst, c.timing.worst);
       const lag = c.phraseWaitMs ?? 0;
-      const delayed = lag >= 8000;
-      const wasDelayed = (prev?.phraseWaitMs ?? 0) >= 8000;
+      const threshold = perf.healthLimits?.elevatedMs ?? factory.elevatedMs;
+      const delayed = lag >= threshold;
+      const wasDelayed = (prev?.phraseWaitMs ?? 0) >= threshold;
       if (c.timing.played > (prev?.timing?.played ?? 0) && delayed !== wasDelayed)
-        note(s, lag >= 8000 ? "speech_delay" : "speech_restored", now, lag, code);
+        note(s, delayed ? "speech_delay" : "speech_restored", now, lag, code);
     }
   }
 }

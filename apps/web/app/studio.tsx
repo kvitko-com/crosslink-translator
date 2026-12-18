@@ -29,7 +29,9 @@ import {
   languages,
   liveLimits,
   translations,
-  englishOnly,
+  originalOnly,
+  outputOptions,
+  preparedPair,
 } from "../../../packages/contracts/index";
 import {
   StaffGate,
@@ -50,9 +52,9 @@ import { useFileHandoff } from "./file-handoff";
 import { clock } from "./file-time";
 import { rememberSource, useStudioRecovery } from "./studio-recovery";
 import { useInput } from "./input";
-import { useInterpretation, Interpretation, title as modeTitle } from "./interpretation";
+import { ModePicker, useInterpretation, Interpretation, title as modeTitle } from "./interpretation";
 
-import { target, type Target, editions, targetNames } from "../../../packages/contracts/worship";
+import { target, type Selection, type Mode, editions } from "../../../packages/contracts/worship";
 const ticks = Array.from({ length: 48 }, (_, i) => i);
 export default function Studio() {
   const state = useStatus(true),
@@ -71,13 +73,37 @@ export default function Studio() {
     running = v?.state === "live" || v?.state === "starting",
     inUse = running || v?.state === "paused";
   const [expanded, expand] = useState<Lang>();
-  const [focused, focus] = useState<Target>("ru");
+  const spoken = v?.spoken ?? "en",
+    sourceName = languages[spoken][1];
+  const [focused, focus] = useState<Lang>("ru");
+  const [plain, configure] = useState<Partial<Record<Lang, Selection>>>({});
   const choices = {
     ru: useInterpretation(live, inUse, staff?.selections?.ru, "ru"),
     es: useInterpretation(live, inUse, staff?.selections?.es, "es"),
     uk: useInterpretation(live, inUse, staff?.selections?.uk, "uk"),
   };
-  const choice = choices[focused];
+  function configuration(code: Lang) {
+    if (preparedPair(spoken, code)) return choices[target.parse(code)];
+    const selection: Selection = (inUse && staff?.selections?.[code]) ||
+      plain[code] || { revision: 0, voice: "cedar", mode: "quick" };
+    function change(patch: Partial<Selection>) {
+      configure((old) => ({ ...old, [code]: { ...selection, ...patch } }));
+    }
+    return {
+      basic: true as const,
+      code,
+      selection,
+      selected: selection.mode,
+      narrator: selection.voice,
+      set: (mode: Mode) => change({ mode }),
+      change: (voice: Selection["voice"]) => change({ voice }),
+      error: "",
+      missing: false,
+      data: true,
+      sermon: undefined,
+    };
+  }
+  const choice = configuration(focused);
   const prepared = choices.ru.data?.sermons.find((s) => s.id === choices.ru.data?.preparedId);
   const nextMode = choice.selected === "quick" ? "enhanced" : "quick";
   const session = useRef<LiveSource | null>(null);
@@ -254,7 +280,12 @@ export default function Studio() {
   }, [busy, file.play, isFile, publishing, staff?.id, staff?.owner, v?.state]);
   const acceptedLimits = useRef("");
   const currentLimits = staff
-    ? JSON.stringify([liveLimits(staff.settings), !!staff.settings.englishExternal])
+    ? JSON.stringify([
+        liveLimits(staff.settings),
+        !!staff.settings.englishExternal,
+        spoken,
+        staff.settings.outputs,
+      ])
     : "";
   useEffect(() => {
     if (modal === "confirm" && currentLimits !== acceptedLimits.current && !busy) {
@@ -263,22 +294,26 @@ export default function Studio() {
       fail("Service limits changed in Admin. Review the settings and start again.");
     }
   }, [currentLimits, modal, busy]);
+  const languageKey = JSON.stringify([spoken, staff?.settings.outputs, staff?.settings.enabled]);
+  useEffect(() => {
+    choose(undefined);
+    expand(undefined);
+  }, [languageKey]);
   if (!staff || !v || state.loggedOut) return <StaffGate state={state} />;
   const limits = staff.settings,
-    options: Lang[] = ["en", ...limits.enabled],
+    enabled = outputOptions(limits, live),
+    options: Lang[] = [spoken, ...enabled],
     selected = inUse
       ? v.languages
-      : (selection ?? (live ? limits.enabled : limits.enabled.slice(0, 1))).filter((c) =>
-          options.includes(c),
-        );
-  const targets = translations(selected);
-  const original = selected.includes("en");
-  const onlyEnglish = englishOnly(selected);
+      : (selection ?? (live ? enabled : enabled.slice(0, 1))).filter((c) => options.includes(c));
+  const targets = translations(selected, spoken);
+  const original = selected.includes(spoken);
+  const onlyOriginal = originalOnly(selected, spoken);
   const external = original && !!limits.englishExternal;
   const access = external
-    ? "Anyone with the public listener link can hear the original English audio."
-    : "Original English audio is limited to this Mac and local listeners.";
-  const picks = live ? targets.map((code) => choices[target.parse(code)]) : [];
+    ? `Anyone with the public listener link can hear the original ${sourceName} audio.`
+    : `Original ${sourceName} audio is limited to this Mac and local listeners.`;
+  const picks = live ? targets.map(configuration) : [];
   const offset = inUse && resumeAt !== undefined ? resumeAt : (file.start ?? 0);
   const canControl = staff.owner || staff.admin;
   const langs = targets.map((c) => languages[c][1]).join(", ");
@@ -288,7 +323,7 @@ export default function Studio() {
     !busy &&
     (!live ||
       (input.device !== "test" &&
-        (onlyEnglish || staff.trialReady) &&
+        (onlyOriginal || staff.trialReady) &&
         picks.every((p) => !!p.data && !p.missing))) &&
     !input.discovering &&
     (!isFile || file.valid) &&
@@ -365,13 +400,14 @@ export default function Studio() {
           service,
           {
             title: v?.title,
+            spoken,
             languages: selected,
             englishExternal: external,
             input: isFile ? "file" : input.device === "test" ? "test" : "device",
             confirmed: true,
             limits: live ? liveLimits(limits) : undefined,
             selections:
-              live && !onlyEnglish
+              live && !onlyOriginal
                 ? Object.fromEntries(picks.map((p) => [p.code, p.selection]))
                 : undefined,
           },
@@ -470,8 +506,8 @@ export default function Studio() {
   function toggle(c: Lang) {
     if (expanded === c) expand(undefined);
     if (selected.includes(c)) choose(selected.filter((x) => x !== c));
-    else if (c === "en" || targets.length < limits.maxChannels)
-      choose(c === "en" ? [c, ...selected] : [...selected, c]);
+    else if (c === spoken || live || targets.length < limits.maxChannels)
+      choose(c === spoken ? [c, ...selected] : [...selected, c]);
   }
   return (
     <>
@@ -605,7 +641,7 @@ export default function Studio() {
         )}
         {running && publishing && (link || staff.sourceLost) && (
           <p role="status" className="notice">
-            {link || "Waiting for English audio. Reconnecting the source…"}
+            {link || "Waiting for source audio. Reconnecting the source…"}
           </p>
         )}
         {!inUse && isFile && cue && file.startText === cue && file.valid && (
@@ -779,8 +815,8 @@ export default function Studio() {
             <div className="baseline">
               <span>Spoken language</span>
               <strong>
-                <Flag code="en" />
-                English
+                <Flag code={spoken} />
+                {sourceName}
               </strong>
             </div>
           </section>
@@ -791,12 +827,12 @@ export default function Studio() {
               </span>
               <h2>Broadcast languages</h2>
               <span className="count">
-                {onlyEnglish
-                  ? "English only"
-                  : `${targets.length} of ${limits.maxChannels} translations`}
+                {onlyOriginal
+                  ? `${sourceName} only`
+                  : `${targets.length} of ${live ? enabled.length : limits.maxChannels} translations`}
               </span>
             </div>
-            {live && !onlyEnglish && !inUse && prepared && (
+            {live && !onlyOriginal && !inUse && picks.some((p) => !("basic" in p)) && prepared && (
               <div className="preparedService">
                 <strong>Prepared sermon · {prepared.title}</strong>
                 <span>{prepared.date} · Enhanced only. You can change notes for each language.</span>
@@ -854,7 +890,7 @@ export default function Studio() {
                         <>
                           <Flag code={c} />
                           <strong>{name}</strong>
-                          {c === "en" ? (
+                          {c === spoken ? (
                             <span>Original audio</span>
                           ) : (
                             on && <span lang={c}>{languages[c][0]}</span>
@@ -876,27 +912,69 @@ export default function Studio() {
                         <Switch
                           label={name}
                           checked={on}
-                          disabled={busy || (!on && c !== "en" && targets.length >= limits.maxChannels)}
+                          disabled={
+                            busy ||
+                            (!live && !on && c !== spoken && targets.length >= limits.maxChannels)
+                          }
                           onChange={() => toggle(c)}
                         />
                       )}
                     </div>
                     {pick && (
                       <section id={id} hidden={!open} aria-label={`${name} settings`}>
-                        {open && (
-                          <Interpretation
-                            v={v}
-                            choice={pick}
-                            active={inUse}
-                            canControl={canControl}
-                            locked={busy || finishing}
-                            switchTo={() => {
-                              focus(pick.code);
-                              show("switch");
-                            }}
-                            correct={() => void switchMode(true, pick.code)}
-                          />
-                        )}
+                        {open &&
+                          ("basic" in pick ? (
+                            <div className="translationOptions">
+                              {inUse ? (
+                                <button
+                                  type="button"
+                                  className="lightButton"
+                                  disabled={!canControl || busy || finishing}
+                                  onClick={() => {
+                                    focus(c);
+                                    show("switch");
+                                  }}
+                                >
+                                  Switch to {pick.selected === "quick" ? "Enhanced" : "Quick"}
+                                </button>
+                              ) : (
+                                <>
+                                  <ModePicker value={pick.selected} change={pick.set} />
+                                  {pick.selected === "enhanced" && (
+                                    <label>
+                                      {name} voice
+                                      <select
+                                        value={pick.narrator}
+                                        onChange={(e) =>
+                                          pick.change(e.target.value === "marin" ? "marin" : "cedar")
+                                        }
+                                      >
+                                        <option value="cedar">Male</option>
+                                        <option value="marin">Female</option>
+                                      </select>
+                                    </label>
+                                  )}
+                                </>
+                              )}
+                              <p>
+                                Live interpretation without prepared notes, church vocabulary or verified
+                                readings for this language pair.
+                              </p>
+                            </div>
+                          ) : (
+                            <Interpretation
+                              v={v}
+                              choice={pick}
+                              active={inUse}
+                              canControl={canControl}
+                              locked={busy || finishing}
+                              switchTo={() => {
+                                focus(pick.code);
+                                show("switch");
+                              }}
+                              correct={() => void switchMode(true, pick.code)}
+                            />
+                          ))}
                       </section>
                     )}
                   </div>
@@ -905,10 +983,10 @@ export default function Studio() {
             </div>
             {original && (
               <p className="englishAccess" role="status">
-                {access} {onlyEnglish ? "No API key or AI charges." : "English listeners use no AI."}
+                {access} {onlyOriginal ? "No API key or AI charges." : "Original audio uses no AI."}
               </p>
             )}
-            {live && !onlyEnglish && (
+            {live && !onlyOriginal && (
               <div className="trialBox" role="status">
                 <div>
                   {inUse || staff.trialReady ? <CheckCircle2 /> : <KeyRound />}
@@ -930,7 +1008,7 @@ export default function Studio() {
                       : staff.trialReady
                         ? "Start within 15 minutes of loading the one-time key."
                         : staff.admin
-                          ? "Add an OpenAI key for translation, or select only English for original audio."
+                          ? `Add an OpenAI key for translation, or select only ${sourceName} for original audio.`
                           : "Ask an administrator to save an OpenAI API key in Admin."}
                   {!inUse && staff.admin && (
                     <>
@@ -954,6 +1032,14 @@ export default function Studio() {
             <p>
               Rolling 60 seconds · Delay measures time from the first transcript fragment to server
               playback.
+              {staff.healthLimits && (
+                <>
+                  {" "}
+                  Warning at {staff.healthLimits.elevatedMs / 1000} s · Degraded above{" "}
+                  {staff.healthLimits.degradedMs / 1000} s or at {staff.healthLimits.gapCount}{" "}
+                  {staff.healthLimits.gapCount === 1 ? "gap" : "gaps"}.
+                </>
+              )}
             </p>
             {staff.channels.map((c) => {
               const a = c.assessment;
@@ -966,7 +1052,7 @@ export default function Studio() {
                     </span>
                   </div>
                   <p>
-                    {c.code === "en"
+                    {c.code === spoken
                       ? "Original audio"
                       : a?.average === undefined
                         ? "No recent phrase timing"
@@ -977,15 +1063,17 @@ export default function Studio() {
                     <p>Reconnecting to OpenAI…</p>
                   ) : c.failure ? (
                     <p>Channel failure · {c.failure}</p>
-                  ) : a?.gaps ? (
-                    <p>Audio was skipped in the last minute.</p>
-                  ) : a?.average !== undefined && a.average >= 8000 ? (
+                  ) : a?.status === "Degraded" && a.gaps >= (staff.healthLimits?.gapCount ?? 1) ? (
+                    <p>Audio gaps reached the configured limit for this minute.</p>
+                  ) : a?.status === "Degraded" || a?.status === "Elevated delay" ? (
                     <p>
-                      Average delay {a.average > 12000 ? "above 12 seconds" : "between 8 and 12 seconds"}
-                      .
+                      Average delay{" "}
+                      {a.status === "Degraded"
+                        ? "exceeds the degradation threshold."
+                        : "reached the warning threshold."}
                     </p>
                   ) : null}
-                  {c.code !== "en" && (
+                  {c.code !== spoken && (
                     <p>
                       First output {c.firstAudioMs === undefined ? "pending" : `${c.firstAudioMs} ms`} ·
                       Queue {c.queueMs} ms
@@ -1005,7 +1093,7 @@ export default function Studio() {
           </section>
         )}
         <div className="between foot">
-          {!onlyEnglish && <Info v={v} />}
+          {!onlyOriginal && <Info v={v} />}
           <a className="link" target="_blank" rel="noreferrer" href="/listen/">
             <Headphones />
             Open listener <ExternalLink size={14} />
@@ -1045,13 +1133,15 @@ export default function Studio() {
       )}
       {modal === "switch" && inUse && (
         <Modal
-          title={`Switch ${targetNames[focused]} to ${modeTitle(nextMode)}?`}
+          title={`Switch ${languages[focused][1]} to ${modeTitle(nextMode)}?`}
           close={() => show("")}
         >
           <p>
             {nextMode === "quick"
               ? "Quick uses a male voice without sermon notes or verified readings."
-              : `${targetNames[focused]} will use a ${choice.narrator === "marin" ? "female" : "male"} voice and ${editions[focused]}. Relevant sermon context is shared with OpenAI.`}
+              : "basic" in choice
+                ? "Enhanced translates text before narration without prepared materials for this pair."
+                : `${languages[focused][1]} will use a ${choice.narrator === "marin" ? "female" : "male"} voice and ${editions[target.parse(focused)]}. Relevant sermon context is shared with OpenAI.`}
           </p>
           <p className="confirmFile">
             The service timer and other languages continue. Speech in this language during the switch may
@@ -1074,11 +1164,11 @@ export default function Studio() {
         >
           <div className="summary">
             <strong>
-              {onlyEnglish ? (
-                "English · Original audio"
+              {onlyOriginal ? (
+                `${sourceName} · Original audio`
               ) : (
                 <>
-                  English <ArrowRight /> {langs}
+                  {sourceName} <ArrowRight /> {langs}
                 </>
               )}
             </strong>
@@ -1092,17 +1182,17 @@ export default function Studio() {
             </p>
             {picks.map((p) => (
               <p key={p.code}>
-                {targetNames[p.code]} · {modeTitle(p.selected)} ·{" "}
+                {languages[p.code][1]} · {modeTitle(p.selected)} ·{" "}
                 {p.selected === "enhanced" && p.narrator === "marin" ? "Female" : "Male"}
                 {p.selected === "enhanced" && p.sermon ? ` · ${p.sermon.title}` : ""}
               </p>
             ))}
             {original && (
               <p>
-                {access} {onlyEnglish && "No AI translation or OpenAI charges."}
+                {access} {onlyOriginal && "No AI translation or OpenAI charges."}
               </p>
             )}
-            {live && !onlyEnglish && (
+            {live && !onlyOriginal && (
               <p>OpenAI charges apply to active translations. This service has a time limit only.</p>
             )}
           </div>
@@ -1114,19 +1204,19 @@ export default function Studio() {
           )}
           {picks.some((p) => p.selected === "enhanced") && (
             <p className="confirmFile">
-              Enhanced sends English audio and relevant sermon context to OpenAI. Longer sentences can
-              take more than five seconds.
+              Enhanced sends {sourceName} audio and any applicable sermon context to OpenAI. Longer
+              sentences can take more than five seconds.
             </p>
           )}
-          {!onlyEnglish && <Info v={v} />}
+          {!onlyOriginal && <Info v={v} />}
           <label className="check">
             <input type="checkbox" checked={checked} onChange={(e) => mark(e.target.checked)} />
-            {onlyEnglish
-              ? "I have permission to share the original English audio with these listeners."
+            {onlyOriginal
+              ? `I have permission to share the original ${sourceName} audio with these listeners.`
               : original && live
                 ? "I have permission to share the original audio and send it to OpenAI for translation."
                 : live
-                  ? "I have permission to send this English audio to OpenAI under the configured service limits."
+                  ? `I have permission to send this ${sourceName} audio to OpenAI under the configured service limits.`
                   : "I’ve checked the audio routing, languages and spending limit."}
           </label>
           <button

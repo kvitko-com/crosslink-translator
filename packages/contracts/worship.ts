@@ -1,3 +1,4 @@
+import { language } from "./languages";
 import { z } from "zod";
 
 export const target = z.enum(["ru", "es", "uk"]);
@@ -91,7 +92,11 @@ export const selection = z
   })
   .strict();
 export type Selection = z.infer<typeof selection>;
-export const recipe = z.object({ models: modelSettings.optional(), profile, plan: plan.optional() });
+export const recipe = z.object({
+  models: modelSettings.optional(),
+  profile: z.union([profile, z.strictObject({ terms: z.array(term).max(0) })]),
+  plan: plan.optional(),
+});
 export const testInput = z.strictObject({
   speech: z.string().trim().min(1).max(360),
   target,
@@ -113,7 +118,7 @@ export const passageView = z.object({
 });
 export const correction = z
   .object({
-    target: target.optional(),
+    target: language.optional(),
     mode,
     generation: z.int().positive(),
     confirmed: z.literal(true),

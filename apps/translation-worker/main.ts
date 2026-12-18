@@ -1,5 +1,5 @@
 import { HealthWindow } from "./health.ts";
-import { englishOnly, translations } from "../../packages/contracts/index.ts";
+import { originalOnly } from "../../packages/contracts/index.ts";
 import { Trial } from "./credentials.ts";
 import { randomUUID } from "node:crypto";
 import { Vault } from "./vault.ts";
@@ -44,11 +44,12 @@ const trial = new Trial(vault);
 const keyServer = vault ? keyControl(trial, secret) : undefined;
 if (keyServer) await keyServer.listen({ host: "0.0.0.0", port: 4002 });
 const credentialSocket = conf.provider === "openai" ? trial.listen() : null;
-import { target } from "../../packages/contracts/worship.ts";
-import { Enhanced, Spend } from "../../packages/providers/enhanced.ts";
+
+import { Enhanced, Spend, canReconnect } from "../../packages/providers/enhanced.ts";
 import { failure, type Credential } from "../../packages/providers/narrator.ts";
 class Output {
   source: AudioSource;
+  private readonly original: boolean;
   private forwarding = 0;
   track: LocalAudioTrack;
   q = new OutputQueue();
@@ -59,7 +60,13 @@ class Output {
       this.provider instanceof Enhanced && !this.closed
         ? { ...this.state, epoch: this.epochId, ...this.provider.status() }
         : { ...this.state };
-    const assessment = this.healthWindow.assess(channel, this.demanded);
+    const assessment = this.healthWindow.assess(
+      channel,
+      this.demanded,
+      performance.now(),
+      this.session.assignment.healthLimits,
+      this.session.assignment.spoken,
+    );
     return {
       ...channel,
       assessment,
@@ -73,6 +80,7 @@ class Output {
   private cred?: Credential;
   private wallet: Spend;
   private retries = 0;
+  private quick = false;
   private recover(reason: Failure) {
     if (this.closed || !this.session.valid) return;
     console.warn(
@@ -83,11 +91,7 @@ class Output {
         generation: this.session.assignment.generation,
       }),
     );
-    if (
-      conf.provider === "openai" &&
-      this.retries < 3 &&
-      (reason === "connection" || reason === "overflow")
-    ) {
+    if (conf.provider === "openai" && canReconnect(reason, this.quick, this.retries)) {
       this.state.retryReason = reason;
       void this.reconnect();
       return;
@@ -101,6 +105,7 @@ class Output {
     this.streaming = false;
     this.cancel.abort();
     this.provider?.close();
+    this.provider = undefined;
     this.q.clear();
     if (!this.source.closed) this.source.clearQueue();
     this.state = {
@@ -136,13 +141,14 @@ class Output {
     private session: Session,
   ) {
     this.wallet = session.wallet;
-    this.source = new AudioSource(24000, 1, code === "en" ? 40 : 120);
+    this.original = code === (session.assignment.spoken ?? "en");
+    this.source = new AudioSource(24000, 1, this.original ? 40 : 120);
     this.track = LocalAudioTrack.createAudioTrack(
-      code === "en" ? "original.en" : `translation.${code}`,
+      this.original ? `original.${code}` : `translation.${code}`,
       this.source,
     );
     this.state = { code, state: "starting", samples: 0, gaps: 0, queueMs: 0 };
-    if (code !== "en") this.cred = session.credential;
+    if (!this.original) this.cred = session.credential;
   }
   get epochId() {
     return this.epoch;
@@ -154,6 +160,9 @@ class Output {
       epoch = ++this.epoch;
     const valid = () => !this.closed && this.epoch === epoch && session.valid;
     const events: Events = {
+      voiceIssue: (issue) => {
+        if (valid()) this.state.lastVoiceIssue = issue;
+      },
       played: (wait) => {
         if (valid()) this.healthWindow.played(wait);
       },
@@ -176,14 +185,15 @@ class Output {
         if (valid()) this.recover(reason);
       },
     };
-    if (code === "en") throw Error("Original audio cannot open a translation provider");
+    if (this.original) throw Error("Original audio cannot open a translation provider");
     if (conf.provider === "mock") return new Mock(code, events);
     if (!this.cred) throw Error("No credential");
-    const destination = target.parse(code);
+    const destination = code;
     const selected = job.selections?.[destination];
     const recipe = job.recipes?.[destination];
     if (!selected || !recipe) throw Error("Missing settings");
     const quick = selected.mode === "quick";
+    this.quick = quick;
     return new Enhanced(
       events,
       { ...this.cred },
@@ -195,15 +205,11 @@ class Output {
       fetch,
       destination,
       quick,
+      job.spoken,
     );
   }
   update(requested: boolean, reset = false) {
-    if (
-      this.state.code === "en" ||
-      this.closed ||
-      !this.state.sid ||
-      (this.demanded === requested && !reset)
-    )
+    if (this.original || this.closed || !this.state.sid || (this.demanded === requested && !reset))
       return;
     this.demanded = requested;
     this.epoch++;
@@ -242,7 +248,7 @@ class Output {
       const pub = await this.session.room.localParticipant?.publishTrack(this.track, opts);
       if (!pub?.sid || this.closed) throw Error("Publication failed");
       this.state.sid = pub.sid;
-      if (this.state.code === "en") return;
+      if (this.original) return;
       // Publish a silent track for admission. Only joined listeners open a provider.
       this.state.state = "ready";
       let next = performance.now();
@@ -261,7 +267,7 @@ class Output {
   // Keep the studio track private. Forward only authorized program frames,
   // without delaying other languages when the local media queue stalls.
   forward(frame: AudioFrame) {
-    if (this.closed || !this.state.sid || this.state.code !== "en") return;
+    if (this.closed || !this.state.sid || !this.original) return;
     if (this.forwarding >= 2) {
       this.state.gaps++;
       return;
@@ -292,6 +298,7 @@ class Output {
     }
   }
   fail() {
+    this.state.reconnecting = false;
     this.state.state = "failed";
     this.stop();
   }
@@ -319,7 +326,7 @@ class Session {
   credential?: Credential;
   constructor(public assignment: Job) {
     this.wallet = new Spend(assignment.budget || Infinity);
-    if (assignment.provider === "openai" && !englishOnly(assignment.languages))
+    if (assignment.provider === "openai" && !originalOnly(assignment.languages, assignment.spoken))
       this.credential = trial.take(assignment.room);
   }
   get valid() {
@@ -411,8 +418,9 @@ class Session {
           void output.begin();
         }
       }
-      for (const output of this.outputs) if (output.state.code === "en") output.forward(value);
-      if (englishOnly(this.assignment.languages)) continue;
+      for (const output of this.outputs)
+        if (output.state.code === (this.assignment.spoken ?? "en")) output.forward(value);
+      if (originalOnly(this.assignment.languages, this.assignment.spoken)) continue;
       framer.push(
         Buffer.from(value.data.buffer, value.data.byteOffset, value.data.byteLength),
         (pcm) => {
@@ -445,7 +453,7 @@ let current: Session | undefined,
 const watchdog = setInterval(() => {
   if (current && (!current.valid || (current.last !== 0 && performance.now() - current.last > 15000))) {
     current.stop();
-    if (!englishOnly(current.assignment.languages)) trial.clear();
+    if (!originalOnly(current.assignment.languages, current.assignment.spoken)) trial.clear();
   }
 }, 150);
 for (const signal of ["SIGTERM", "SIGINT"])
@@ -491,11 +499,9 @@ async function sync() {
     !next ||
     next.provider !== conf.provider ||
     next.remaining < 5000 ||
-    (next.provider === "openai" &&
-      !englishOnly(next.languages) &&
-      (!trial.ticket || translations(next.languages).some((code) => !target.safeParse(code).success)))
+    (next.provider === "openai" && !originalOnly(next.languages, next.spoken) && !trial.ticket)
   ) {
-    if (current && !englishOnly(current.assignment.languages)) trial.clear();
+    if (current && !originalOnly(current.assignment.languages, current.assignment.spoken)) trial.clear();
     current?.stop();
     current = undefined;
     return;

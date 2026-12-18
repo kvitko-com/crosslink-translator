@@ -22,7 +22,7 @@ export function listenerAsset(path: string) {
   if (path === "/opus-license.txt" || path === "/favicon.ico" || path === "/apple-icon.png")
     return path.slice(1);
   if (path === "/listen/" || path === "/listen" || path === "/") return "listen/index.html";
-  if (/^\/(?:mark|mark-dark|icon|es|fr|pt|ru|ua|us|br)\.svg$/.test(path) || path === "/hills.webp")
+  if (/^\/(?:mark|mark-dark|icon|es|fr|pt|ru|ua|us|br|de|cn)\.svg$/.test(path) || path === "/hills.webp")
     return path.slice(1);
   if (
     /^\/_next\/static\/(?:css\/[\w.-]+\.css|media\/[\w.-]+\.woff2?|chunks\/(?:app\/(?:listen\/)?)?[\w.-]+\.js)$/.test(

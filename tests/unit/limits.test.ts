@@ -4,6 +4,8 @@ import {
   estimated,
   report,
   translations,
+  outputOptions,
+  originalOnly,
   defaults,
   liveLimits,
   limitsMatch,
@@ -82,4 +84,15 @@ it("allows English beside all three translations without a fourth translation sl
   const parsed = report.shape.channels.parse(channels);
   expect(translations(parsed.map((c) => c.code))).toEqual(["ru", "es", "uk"]);
   expect(prefs.safeParse({ ...defaults, enabled: ["en"] }).success).toBe(false);
+});
+
+it("separates the original track from translations including English", () => {
+  expect(outputOptions(defaults, true)).toEqual(["ru", "es", "uk"]);
+  const custom = prefs.parse({ ...defaults, spoken: "ru", outputs: ["en", "es", "fr", "de"] });
+  expect(outputOptions(custom, true)).toEqual(["en", "es", "fr", "de"]);
+  expect(originalOnly(["ru"], "ru")).toBe(true);
+  expect(originalOnly(["en"], "ru")).toBe(false);
+  expect(translations(["en", "ru", "de"], "ru")).toEqual(["en", "de"]);
+  for (const outputs of [["ru"], ["de", "de"], ["xx"]])
+    expect(prefs.safeParse({ ...custom, outputs }).success).toBe(false);
 });

@@ -34,6 +34,8 @@ describe("Private listener", () => {
   });
   it("serves only the listener and its static assets", () => {
     expect(listenerAsset("/mark-dark.svg")).toBe("mark-dark.svg");
+    expect(listenerAsset("/de.svg")).toBe("de.svg");
+    expect(listenerAsset("/cn.svg")).toBe("cn.svg");
     expect(listenerAsset("/favicon.ico")).toBe("favicon.ico");
     expect(listenerAsset("/apple-icon.png")).toBe("apple-icon.png");
     expect(listenerAsset("/")).toBe("listen/index.html");

@@ -1,3 +1,4 @@
+import { factory, tuning } from "./tuning";
 import { z } from "zod";
 
 export const rates = {
@@ -27,6 +28,7 @@ export const voiceRates = {
   "gpt-realtime-2.1": { input: 4, audio: 64, reserve: 35000 },
 };
 export const modelSettings = z.strictObject({
+  tuning: tuning.default(factory),
   voiceModel: voiceModel.default(defaultVoiceModel),
   revision: z.int().nonnegative(),
   live: choice,
@@ -35,6 +37,7 @@ export const modelSettings = z.strictObject({
 });
 export type ModelSettings = z.infer<typeof modelSettings>;
 export const defaults: ModelSettings = {
+  tuning: factory,
   voiceModel: defaultVoiceModel,
   revision: 0,
   live: baseline,

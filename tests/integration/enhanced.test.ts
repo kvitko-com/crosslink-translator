@@ -1,3 +1,6 @@
+import { spokenName, language as channelLanguage } from "../../packages/contracts/languages.ts";
+import { presets, applyPreset } from "../../packages/contracts/presets.ts";
+import { defaults } from "../../packages/contracts/models.ts";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { it, expect, vi } from "vitest";
@@ -13,6 +16,7 @@ it("streams a prepared reading once, pins the voice, ignores late text and suppr
   if (typeof port !== "object" || !port) throw Error("No loopback port");
   const recipe: Recipe = {
     profile: seed,
+    models: { ...defaults, tuning: { ...defaults.tuning, speed: 130 } },
     plan: {
       title: "Sermon",
       date: "2026-12-13",
@@ -27,6 +31,7 @@ it("streams a prepared reading once, pins the voice, ignores late text and suppr
   const quote = "Ибо так возлюбил Бог мир";
   const transcript = "conversation.item.input_audio_transcription.";
   let voice = "",
+    speed = 0,
     sent = 0,
     reads = 0,
     keywords: string[] = [];
@@ -38,7 +43,10 @@ it("streams a prepared reading once, pins the voice, ignores late text and suppr
       if (packet.type === "session.update") {
         const s = packet.session;
         if (s.type === "transcription") keywords = s.audio.input.transcription.keywords;
-        else voice = s.audio.output.voice;
+        else {
+          voice = s.audio.output.voice;
+          speed = s.audio.output.speed;
+        }
         send("session.updated", { session: s });
       }
       if (packet.type === "input_audio_buffer.append" && ++sent === 1) {
@@ -85,6 +93,7 @@ it("streams a prepared reading once, pins the voice, ignores late text and suppr
   try {
     await provider.connect(stop.signal);
     expect(voice).toBe("marin");
+    expect(speed).toBe(1.3);
     expect(keywords).toEqual(["Bethany"]);
     provider.send(new Int16Array(480).fill(800));
     await vi.waitFor(() => expect(events.audio).toHaveBeenCalledTimes(1));
@@ -168,15 +177,26 @@ it("associates interleaved speech events with the right phrase in one voice sess
   }
 });
 
-it.each(["ru", "es", "uk"] as const)(
+it.each(channelLanguage.options)(
   "Quick uses one male voice and no separate text request for %s",
   async (code) => {
     const fixture = new WebSocketServer({ host: "127.0.0.1", port: 0 });
     await once(fixture, "listening");
     const address = fixture.address();
     if (typeof address !== "object" || !address) throw Error("No port");
-    const translated = { ru: "Мир вам.", es: "Paz a vosotros.", uk: "Мир вам." }[code];
-    const language = { ru: "Russian", es: "Spanish", uk: "Ukrainian" }[code];
+    const translated = {
+      ru: "Мир вам.",
+      es: "Paz a vosotros.",
+      uk: "Мир вам.",
+      en: "Peace be with you.",
+      fr: "Paix à vous.",
+      de: "Friede sei mit euch.",
+      pt: "Paz seja convosco.",
+      zh: "愿你们平安。",
+    }[code];
+    const spoken = code === "en" ? "ru" : code === "fr" ? "zh" : "en";
+    let actualSource: string[] = [];
+    const language = spokenName(code);
     let voice = "",
       instructions = "";
     fixture.on("connection", (socket) => {
@@ -185,12 +205,18 @@ it.each(["ru", "es", "uk"] as const)(
         const packet = JSON.parse(String(raw));
         if (packet.type === "session.update") {
           if (packet.session.audio.output) voice = packet.session.audio.output.voice;
+          else actualSource = packet.session.audio.input.transcription.languages;
           send("session.updated", { session: packet.session });
         }
         if (packet.type === "input_audio_buffer.append")
           send("conversation.item.input_audio_transcription.completed", {
             item_id: "one",
-            transcript: "Peace to you, brothers and sisters.",
+            transcript:
+              spoken === "ru"
+                ? "Мир вам."
+                : spoken === "zh"
+                  ? "愿你们平安。"
+                  : "Peace to you, brothers and sisters.",
           });
         if (packet.type === "response.create") {
           instructions = packet.response.instructions;
@@ -207,7 +233,13 @@ it.each(["ru", "es", "uk"] as const)(
     const provider = new Enhanced(
       events,
       { key: "fixture", safety: "test" },
-      { profile: seed },
+      {
+        profile: seed,
+        models:
+          code === "ru"
+            ? { ...defaults, tuning: applyPreset(defaults.tuning, presets[defaults.voiceModel][0]) }
+            : defaults,
+      },
       "cedar",
       new Spend(Infinity),
       false,
@@ -215,13 +247,25 @@ it.each(["ru", "es", "uk"] as const)(
       api,
       code,
       true,
+      spoken,
     );
     try {
       await provider.connect(new AbortController().signal);
       provider.send(new Int16Array(480).fill(700));
-      await vi.waitFor(() => expect(events.audio).toHaveBeenCalledTimes(1), { timeout: 3000 });
+      // A 20 ms synthetic tone followed by the Mini preset’s 180 ms sentence tail.
+      await vi.waitFor(() => expect(events.audio).toHaveBeenCalledTimes(code === "ru" ? 10 : 1), {
+        timeout: 3000,
+      });
+      if (code === "ru")
+        expect(
+          events.audio.mock.calls
+            .slice(1)
+            .every(([frame]) => frame.every((sample: number) => sample === 0)),
+        ).toBe(true);
       expect(voice).toBe("cedar");
       expect(instructions).toContain(language);
+      expect(instructions).toContain(spokenName(spoken));
+      expect(actualSource).toEqual([spoken]);
       expect(events.text).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ code, text: translated, final: true }),
       );
@@ -234,3 +278,76 @@ it.each(["ru", "es", "uk"] as const)(
     }
   },
 );
+
+it("Quick recovers one incomplete response, keeps the track on one loss and escalates consecutive losses", async () => {
+  const server = new WebSocketServer({ host: "127.0.0.1", port: 0 });
+  await once(server, "listening");
+  const addr = server.address();
+  if (!addr || typeof addr === "string") throw Error("No port");
+  let issued = 0,
+    requests = 0;
+  server.on("connection", (socket) => {
+    const send = (type: string, fields: object) => socket.send(JSON.stringify({ type, ...fields }));
+    socket.on("message", (raw) => {
+      const packet = JSON.parse(raw.toString());
+      if (packet.type === "session.update") send("session.updated", { session: packet.session });
+      if (packet.type === "input_audio_buffer.append")
+        send("conversation.item.input_audio_transcription.completed", {
+          item_id: String(++issued),
+          transcript: "Peace to you.",
+        });
+      if (packet.type !== "response.create") return;
+      const id = String(++requests);
+      send("response.created", { response: { id, metadata: packet.response.metadata } });
+      if (requests === 2 || requests === 5) {
+        send("response.output_audio.delta", {
+          response_id: id,
+          delta: Buffer.alloc(960, 5).toString("base64"),
+        });
+        send("response.output_audio_transcript.done", { response_id: id, transcript: "Мир вам." });
+      }
+      send("response.done", { response: { id, status: requests === 1 ? "incomplete" : "completed" } });
+    });
+  });
+  const events = { audio: vi.fn(), text: vi.fn(), gap: vi.fn(), fail: vi.fn(), voiceIssue: vi.fn() };
+  const provider = new Enhanced(
+    events,
+    { key: "fixture", safety: "fixture" },
+    { profile: seed },
+    "cedar",
+    new Spend(Infinity),
+    false,
+    () => new WebSocket(`ws://127.0.0.1:${addr.port}`),
+    vi.fn(),
+    "ru",
+    true,
+  );
+  const submit = () => provider.send(new Int16Array(480).fill(700));
+  try {
+    await provider.connect(new AbortController().signal);
+    submit();
+    await vi.waitFor(() => expect(events.audio).toHaveBeenCalledTimes(1));
+    expect(requests).toBe(2);
+    expect(events.voiceIssue).toHaveBeenCalledWith("incomplete");
+    expect(events.gap).not.toHaveBeenCalled();
+    submit();
+    await vi.waitFor(() => expect(events.gap).toHaveBeenCalledTimes(1));
+    expect(events.voiceIssue).toHaveBeenCalledWith("missing audio");
+    expect(provider.status().rejected).toBe(1);
+    expect(events.fail).not.toHaveBeenCalled();
+    submit();
+    await vi.waitFor(() => expect(events.audio).toHaveBeenCalledTimes(2));
+    expect(events.text).toHaveBeenCalledTimes(2);
+    submit();
+    await vi.waitFor(() => expect(events.gap).toHaveBeenCalledTimes(2));
+    expect(events.fail).not.toHaveBeenCalled();
+    submit();
+    await vi.waitFor(() => expect(events.fail).toHaveBeenCalledExactlyOnceWith("narration"));
+    expect(requests).toBe(9);
+    expect(events.text).toHaveBeenCalledTimes(2);
+  } finally {
+    provider.close();
+    for (const socket of server.clients) socket.terminate();
+    server.close();
+  }
+});

@@ -1,3 +1,4 @@
+import { canReconnect } from "../../packages/providers/enhanced.ts";
 import { it, expect } from "vitest";
 import {
   seed,
@@ -129,4 +130,13 @@ it("applies explicit sermon corrections to untranslated words and protects verif
   expect(resolveText({ translation: "ordinary", quote }, spoken, candidate, [["мир", "земля"]])).toEqual(
     { text: quote, reference: "Иоанна 3:16" },
   );
+});
+
+it("bounds Quick voice recovery and never retries provider refusals", () => {
+  expect(canReconnect("narration", true, 2)).toBe(true);
+  expect(canReconnect("narration", true, 3)).toBe(false);
+  expect(canReconnect("narration", false, 0)).toBe(false);
+  expect(canReconnect("connection", false, 0)).toBe(true);
+  for (const reason of ["access", "configuration", "limit", "budget", "protocol", "media"] as const)
+    expect(canReconnect(reason, true, 0)).toBe(false);
 });

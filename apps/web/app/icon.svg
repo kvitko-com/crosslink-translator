@@ -21,9 +21,9 @@
       <feDropShadow dx="1" dy="5" stdDeviation="4" flood-color="#001e21" flood-opacity=".48"/>
     </filter>
   </defs>
-  <rect x="-19" y="-49" width="460" height="460" rx="130" fill="url(#teal)"/>
-  <rect x="-19" y="-49" width="460" height="460" rx="130" fill="url(#jade)"/>
-  <rect x="-17" y="-47" width="456" height="456" rx="128" fill="none" stroke="url(#rim)" stroke-width="3"/>
+  <rect x="-19" y="-49" width="460" height="460" rx="103" fill="url(#teal)"/>
+  <rect x="-19" y="-49" width="460" height="460" rx="103" fill="url(#jade)"/>
+  <rect x="-17" y="-47" width="456" height="456" rx="101" fill="none" stroke="url(#rim)" stroke-width="3"/>
   <g filter="url(#lift)">
     <path fill="#50dfba" d="M47 335 124 182H232L254 226H152L119 291H286L308 335Z"/>
     <path fill="#e2ff9d" d="M211 5 272 128H318L338 168H292L375 335H325L242 168H131L151 128H222L186 55Z"/>

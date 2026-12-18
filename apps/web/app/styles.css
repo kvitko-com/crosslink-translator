@@ -827,6 +827,7 @@ dialog::backdrop {
   margin-top: 20px;
 }
 .textBox {
+  position: relative;
   height: clamp(180px, 32vh, 420px);
   overflow-y: auto;
   line-height: 1.53;

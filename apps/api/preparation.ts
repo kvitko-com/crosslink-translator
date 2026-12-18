@@ -44,7 +44,7 @@ async function getPrefs(sql: PoolClient, church: string, code: Target) {
   };
 }
 import { modelSettings, defaults, baseline } from "../../packages/contracts/models.ts";
-async function models(sql: PoolClient, church: string) {
+export async function models(sql: PoolClient, church: string) {
   const { rows } = await sql.query("SELECT data FROM ai_models WHERE church_id=$1", [church]);
   return modelSettings.parse(rows[0]?.data ?? defaults);
 }
@@ -380,21 +380,21 @@ export function preparation(
       });
       if (!key.ok || (await key.json()).state !== "saved")
         deny(409, "Save an API key in Admin to preview a voice.");
-      const voiceModel = await store.transaction(async ({ s, church, sql, audit }) => {
+      const previewSettings = await store.transaction(async ({ s, church, sql, audit }) => {
         if (s && s.state !== "ended") deny(409, "Voice preview is available only in standby.");
-        const model = (await models(sql, church)).voiceModel;
+        const { voiceModel: model, tuning } = await models(sql, church);
         await sql.query("INSERT INTO voice_preview(id,church_id,estimate) VALUES($1,$2,$3)", [
           randomUUID(),
           church,
           model === "gpt-realtime-2.1" ? 35000 : prices.preview,
         ]);
         await audit(user.id, "voice_preview");
-        return model;
+        return { voiceModel: model, speed: tuning.speed };
       });
       const sample = await fetch("http://worker:4002/preview", {
         method: "POST",
         headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
-        body: JSON.stringify({ ...body, voiceModel }),
+        body: JSON.stringify({ ...body, ...previewSettings }),
         signal: AbortSignal.timeout(19000),
       });
       if (!sample.ok)
